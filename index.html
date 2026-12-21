@@ -132,6 +132,12 @@ claude-header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:18
 .rr .no{font:700 16px var(--display)}
 .rr .pts{font:700 18px var(--display);font-variant-numeric:tabular-nums}
 .rr small{grid-column:2/4;color:var(--soft)}
+.all{grid-column:1/-1;margin-top:4px}
+.all summary{cursor:pointer;font:700 12px/1 var(--label);text-transform:uppercase;color:var(--blue);padding:8px 0;min-height:32px}
+.all .tl{display:grid;grid-template-columns:140px 1fr;gap:4px 10px;align-items:start;padding:5px 0;font-size:14px;border-top:1px dashed var(--line)}
+.all .tl .chip{justify-self:start}
+.all .me{background:var(--sky);font-weight:700;padding:0 4px}
+@media (max-width:560px){.all .tl{grid-template-columns:1fr}}
 .rr .ans{display:flex;gap:8px;align-items:center;flex-wrap:wrap;min-width:0;overflow-wrap:anywhere}
 </style>
 <section class="card" id="report" hidden>
@@ -556,7 +562,16 @@ function showReport(scroll){
     ans.append(r.shown||r.typed||"No answer",c);
     const pts=document.createElement("div");pts.className="pts";pts.textContent=r.pts;
     const sm=document.createElement("small");sm.textContent=(r.pct!=null?"Estimated rarity: about "+pctText(r.pct)+" would say this. ":"")+r.q+(r.tier&&r.tier===r.bestTier?" You found the best answer!":r.best?" Best on the list ("+TIER[r.bestTier].name+"): "+r.best+".":"");
-    d.append(no,ans,pts,sm);rows.append(d)});
+    d.append(no,ans,pts,sm);
+    /* every answer that was on the list, grouped by ranking */
+    const src=pool.find(x=>x.q===r.q);
+    if(src){const det=document.createElement("details");det.className="all";const su=document.createElement("summary");su.textContent="See every answer ("+src.ans.length+")";det.append(su);
+      TIERS.forEach(t=>{const list=src.ans.filter(a=>a.tier===t.k);if(!list.length)return;
+        const row=document.createElement("div");row.className="tl";const chip=document.createElement("span");chip.className="chip t-"+t.k;chip.textContent=t.name+" · "+t.pts;
+        const names=document.createElement("div");list.forEach((a,j)=>{const sp=document.createElement("span");sp.textContent=a.names[0];if(r.tier===t.k&&a.names[0]===r.shown){sp.className="me";sp.textContent+=" (yours)"}names.append(sp,j<list.length-1?", ":"")});
+        row.append(chip,names);det.append(row)});
+      d.append(det)}
+    rows.append(d)});
   if(scroll)$("report").scrollIntoView({block:"nearest",behavior:"smooth"});
 }
 const rounds=()=>Math.max(1,Math.ceil(pool.length/Math.min(PER,pool.length)));

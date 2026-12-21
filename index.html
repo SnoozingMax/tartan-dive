@@ -48,9 +48,11 @@ canvas.px{image-rendering:pixelated;image-rendering:crisp-edges}
 claude-header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:18px 0 0}
 .mark{font:700 clamp(26px,6.4vw,40px)/1 var(--display);letter-spacing:.04em;text-transform:uppercase;text-shadow:3px 3px 0 var(--sky)}
 .mark em{font-style:normal;color:var(--red)}
+#logo{width:46px;height:46px;border:3px solid var(--navy);box-shadow:3px 3px 0 var(--navy);flex:none}
 .day{font:400 12px var(--label);letter-spacing:0;text-transform:uppercase;color:var(--soft);margin-right:auto}
 </style>
 <claude-header>
+  <canvas class="px" id="logo" width="20" height="20" role="img" aria-label="The Tartan Dive logo: a white Scottie on plaid"></canvas>
   <div class="mark">The <em>Tartan</em> Dive</div>
   <div class="day" id="day-label">Today's dive</div>
   <button class="quiet" id="mode-btn" type="button">Light mode</button>
@@ -212,6 +214,7 @@ button{touch-action:manipulation}
   main{padding:0 12px 48px;gap:16px}
   claude-header{padding-top:12px;gap:8px}
   .day{flex-basis:100%;order:3;margin:0}
+  #logo{width:38px;height:38px}
   claude-header button.quiet{min-height:40px}
   #mode-btn{margin-left:auto}
   #count{display:none}
@@ -323,6 +326,17 @@ const DIG={0:"111101101101111",1:"010110010010111",2:"111001111100111",3:"111001
 function blit(c,rows,x,y){rows.forEach((r,j)=>{for(let i=0;i<r.length;i++)if(r[i]!=="."){c.fillStyle=PAL[r[i]];c.fillRect(x+i,y+j,1,1)}})}
 function num(c,str,x,y,col){c.fillStyle=col;[...String(str)].forEach((ch,k)=>{const d=DIG[ch];if(d)for(let i=0;i<15;i++)if(d[i]==="1")c.fillRect(x+k*4+i%3,y+(i/3|0),1,1)})}
 function iconCanvas(k){const c=document.createElement("canvas");c.width=c.height=8;c.className="px";c.setAttribute("aria-hidden","true");blit(c.getContext("2d"),ICON[k],0,0);return c}
+/* The game's own badge: a white Scottie on a plaid tile. Also used as the tab icon. */
+function drawLogo(){
+  const cv=$("logo"),c=cv.getContext("2d");c.fillStyle="#0f2557";c.fillRect(0,0,20,20);
+  c.fillStyle="#c8102e";[3,13].forEach(v=>{c.fillRect(v,0,3,20);c.fillRect(0,v,20,3)});
+  c.fillStyle="#8d0b20";[3,13].forEach(a=>[3,13].forEach(b=>c.fillRect(a,b,3,3)));
+  c.fillStyle="rgba(255,255,255,.55)";[9].forEach(v=>{c.fillRect(v,0,1,20);c.fillRect(0,v,20,1)});
+  const col={P:"#ffffff",E:"#0f2557",R:"#c8102e",W:"#ffffff"};
+  [...DOG,...LEGS[0]].forEach((r,j)=>{for(let i=0;i<r.length;i++)if(r[i]!=="."){c.fillStyle="#0f2557";c.fillRect(2+i-1,5+j-1,3,3)}});
+  [...DOG,...LEGS[0]].forEach((r,j)=>{for(let i=0;i<r.length;i++)if(r[i]!=="."){c.fillStyle=col[r[i]];c.fillRect(2+i,5+j,1,1)}});
+  try{const l=document.createElement("link");l.rel="icon";l.href=cv.toDataURL("image/png");document.head.append(l)}catch(e){}
+}
 const still=()=>matchMedia("(prefers-reduced-motion:reduce)").matches;
 const ROOMW=170,scene={x:46,to:46,t:0,hop:0,pops:[],bits:[],ctx:null,placed:false,
   door:i=>200+i*ROOMW,end:()=>200+N*ROOMW,
@@ -549,7 +563,7 @@ async function loadDb(){
 }
 function start(d){
   TIERS.forEach(t=>{const li=document.createElement("li"),c=document.createElement("span"),b=document.createElement("b");c.className="chip t-"+t.k;c.textContent=t.name;b.textContent=t.pts;const h=document.createElement("span");h.className="h";h.textContent=t.hint;li.append(iconCanvas(t.k),b,c,h);$("legend").append(li)});
-  scene.ctx=$("cv").getContext("2d");setInterval(tickScene,60);
+  drawLogo();scene.ctx=$("cv").getContext("2d");setInterval(tickScene,60);
   setMode(document.documentElement.dataset.mode==="light"?"light":"dark");$("mode-btn").addEventListener("click",()=>setMode(document.documentElement.dataset.mode==="dark"?"light":"dark"));
   setPool(STARTER);render();
   const go=()=>{if(ready)return;ready=true;render();if(d&&Array.isArray(d.draft)&&d.draft.length)draft=d.draft.map(r=>({...blank(),...r}));if(d&&d.staff){showStaff();$("lounge").hidden=false}};

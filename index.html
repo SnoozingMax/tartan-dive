@@ -60,7 +60,7 @@ claude-header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:18
 <claude-header>
   <canvas class="px" id="logo" width="20" height="20" role="img" aria-label="The Tartan Dive logo: a white Scottie on plaid"></canvas>
   <div class="title"><div class="mark">The <em>Tartan</em> Dive</div><div class="day" id="day-label">Today's dive</div></div>
-  <div class="btns"><button class="quiet" id="mode-btn" type="button">Light mode</button><button class="quiet" id="lounge-open" type="button">Teachers' lounge</button></div>
+  <div class="btns"><button class="quiet" id="mode-btn" type="button">Light</button><button class="quiet" id="sfx-btn" type="button" aria-pressed="true">Sound on</button><button class="quiet" id="lounge-open" type="button">Teachers' lounge</button></div>
 </claude-header>
 
 <style>
@@ -319,7 +319,7 @@ function finalRank(){const r=total()/(N*100);return r>450/700?"t":r>350/700?"v":
 const LIGHT={N:"#0f2557",B:"#1f55c4",C:"#2f66d8",S:"#dbe6fb",K:"#a9c8f7",R:"#c8102e",D:"#8d0b20",W:"#ffffff",M:"#f3f6fc",L:"#c9d3e6",F:"#dbe6fb",G:"#ffffff",P:"#0f2557",E:"#ffffff"};
 const DARK={N:"#050b1f",B:"#1a47a8",C:"#2456c2",S:"#1a2b5e",K:"#070d28",R:"#b00e29",D:"#7a0a1c",W:"#ffffff",M:"#111c40",L:"#33457d",F:"#16244f",G:"#1f3168",P:"#e6ecff",E:"#050b1f"};
 const PAL={...DARK};
-function setMode(m){document.documentElement.dataset.mode=m;Object.assign(PAL,m==="dark"?DARK:LIGHT);$("mode-btn").textContent=m==="dark"?"Light mode":"Dark mode";try{localStorage.setItem("tartandive.mode",m)}catch(e){}drawScene();drawBg()}
+function setMode(m){document.documentElement.dataset.mode=m;Object.assign(PAL,m==="dark"?DARK:LIGHT);$("mode-btn").textContent=m==="dark"?"Light":"Dark";try{localStorage.setItem("tartandive.mode",m)}catch(e){}drawScene();drawBg()}
 const ICON={
  s:["......NN",".....NRR","....NRRN","...NRRN.","..NRRN..",".NWRN...",".NWN....","NN......"],
  c:["........",".NNN.NNN","NWWNNWWN","NWNNNWNN","NWWNNWWN",".NNN.NNN","........","........"],
@@ -426,6 +426,22 @@ function drawBg(){
 }
 function tickBg(){if(document.hidden||still())return;bg.t+=2;drawBg()}
 
+/* Sound effects. They are synthesized in the browser, so there are no audio files to load. Each ranking has its own sound, getting bigger as the answer gets rarer. */
+let actx=null,sfxOn=true;try{sfxOn=localStorage.getItem("tartandive.sfx")!=="off"}catch(e){}
+function tone(f,at,len,type="square",vol=.07,slide){const o=actx.createOscillator(),g=actx.createGain(),t0=actx.currentTime+at;o.type=type;o.frequency.setValueAtTime(f,t0);if(slide)o.frequency.exponentialRampToValueAtTime(slide,t0+len);g.gain.setValueAtTime(vol,t0);g.gain.exponentialRampToValueAtTime(.0001,t0+len);o.connect(g);g.connect(actx.destination);o.start(t0);o.stop(t0+len+.03)}
+const SFX={
+  s:()=>tone(247,0,.16),
+  c:()=>{tone(392,0,.11);tone(311,.11,.24,"square",.07,196)},
+  p:()=>{tone(523,0,.1);tone(659,.1,.17)},
+  a:()=>[523,659,784].forEach((f,i)=>tone(f,i*.09,.15)),
+  v:()=>{[523,659,784,1047].forEach((f,i)=>tone(f,i*.08,.17));tone(262,.32,.34,"triangle",.11)},
+  t:()=>{[523,659,784,1047,1319].forEach((f,i)=>tone(f,i*.08,.14));[1047,1319,1568].forEach(f=>tone(f,.44,.7,"square",.045));tone(523,.44,.7,"triangle",.12)},
+  no:()=>tone(130,0,.15,"sawtooth",.06),
+  x:()=>[330,262,196].forEach((f,i)=>tone(f,i*.17,.22,"triangle",.12)),
+  go:()=>{tone(392,0,.07);tone(523,.07,.1)},
+  end:()=>[523,523,659,784,659,784,1047].forEach((f,i)=>tone(f,i*.11,.14))};
+function sfx(k){if(!sfxOn||!SFX[k])return;try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==="suspended")actx.resume();SFX[k]()}catch(e){}}
+
 function tickScene(){
   if(document.hidden||still())return;scene.t++;
   const d=scene.to-scene.x;if(Math.abs(d)>.5)scene.x+=Math.sign(d)*Math.min(5,Math.abs(d));
@@ -487,7 +503,7 @@ function finish(a,typed){
   const r={q:q.q,typed:String(typed||"").slice(0,80),shown:a?a.names[0]:"",tier:a?a.tier:"",pts:a?TIER[a.tier].pts:0,pct:a?a.pct:null,
     best:top?q.ans.filter(x=>x.tier===top.k).map(x=>x.names[0]).slice(0,3).join(", "):"",bestTier:top?top.k:""};
   play.results.push(r);play.started=null;savePlay();
-  showStamp(r);setScore(total());renderMap();scene.pop(r.tier,r.pts);if(r.tier==="t")scene.confetti();
+  showStamp(r);setScore(total());renderMap();scene.pop(r.tier,r.pts);if(r.tier==="t")scene.confetti();sfx(r.tier||"x");
   $("p-answer").disabled=true;$("p-submit").hidden=true;$("p-go").hidden=false;$("p-go").disabled=false;
   $("p-go").textContent=play.results.length>=N?"See report card":"Next room";
   if(a)fb((a.names.some(x=>norm(x)===norm(typed))?a.names[0]+" is on the list. ":"Counted as "+a.names[0]+". ")+TIER[a.tier].name+". About "+pctText(a.pct)+" of people would say this (estimate).","good");else fb("The bell rang. Tardy, no points for this room.","bad");
@@ -515,11 +531,12 @@ $("p-form").addEventListener("submit",e=>{
   const typed=$("p-answer").value.trim();if(!typed)return;
   const a=findAnswer(qs[play.results.length],typed);
   if(a)finish(a,typed);
-  else{fb("Not on the list. Try something else before the bell.","bad");const el=$("p-answer");el.classList.remove("shake");void el.offsetWidth;el.classList.add("shake");el.select()}
+  else{sfx("no");fb("Not on the list. Try something else before the bell.","bad");const el=$("p-answer");el.classList.remove("shake");void el.offsetWidth;el.classList.add("shake");el.select()}
 });
 $("p-go").addEventListener("click",()=>{
   if(!ready)return;
-  if(play.results.length>=N){showReport(true);return}
+  if(play.results.length>=N){sfx("end");showReport(true);return}
+  sfx("go");
   const room=$("room"),go=()=>{room.classList.remove("out");play.started=Date.now();savePlay();showQuestion(SECS);void room.offsetWidth;room.classList.add("in");setTimeout(()=>room.classList.remove("in"),500)};
   if(matchMedia("(prefers-reduced-motion:reduce)").matches)return go();
   $("p-go").disabled=true;room.classList.add("out");setTimeout(go,300);
@@ -615,6 +632,8 @@ function start(d){
   TIERS.forEach(t=>{const li=document.createElement("li"),c=document.createElement("span"),b=document.createElement("b");c.className="chip t-"+t.k;c.textContent=t.name;b.textContent=t.pts;const h=document.createElement("span");h.className="h";h.textContent=t.hint;li.append(iconCanvas(t.k),b,c,h);$("legend").append(li)});
   drawLogo();bg.cv=$("bg");bg.c=bg.cv.getContext("2d");bgSize();addEventListener("resize",bgSize);try{new ResizeObserver(bgSize).observe(document.body)}catch(e){}setInterval(tickBg,220);scene.ctx=$("cv").getContext("2d");setInterval(tickScene,60);
   setMode(document.documentElement.dataset.mode==="light"?"light":"dark");$("mode-btn").addEventListener("click",()=>setMode(document.documentElement.dataset.mode==="dark"?"light":"dark"));
+  const sb=$("sfx-btn"),showSfx=()=>{sb.textContent=sfxOn?"Sound on":"Sound off";sb.setAttribute("aria-pressed",sfxOn)};showSfx();
+  sb.addEventListener("click",()=>{sfxOn=!sfxOn;try{localStorage.setItem("tartandive.sfx",sfxOn?"on":"off")}catch(e){}showSfx();sfx("p")});
   setPool(STARTER);render();
   const go=()=>{if(ready)return;ready=true;render();if(d&&Array.isArray(d.draft)&&d.draft.length)draft=d.draft.map(r=>({...blank(),...r}));if(d&&d.staff){showStaff();$("lounge").hidden=false}};
   const timer=setTimeout(go,2500);

@@ -293,7 +293,12 @@ function clean(list){
   if(!out.length&&!errs.length)errs.push("Fill in at least one question first.");
   return {out,errs};
 }
-function toPool(list){return list.map(r=>({q:r.q,ans:TIERS.flatMap(t=>r[t.k].split(",").map(x=>x.split("/").map(y=>y.trim()).filter(Boolean)).filter(n=>n.length).map(names=>({names,tier:t.k})))}))}
+/* Estimated rarity. These are not real player counts: each answer gets a share based on its ranking, with a little variation, and the shares in a question add up to 100%. */
+const SHARE={s:10,c:6,p:4,a:2,v:1,t:.3};
+const pctText=p=>p<1?"under 1%":Math.round(p)+"%";
+function toPool(list){return list.map(r=>{
+  const ans=TIERS.flatMap(t=>r[t.k].split(",").map(x=>x.split("/").map(y=>y.trim()).filter(Boolean)).filter(n=>n.length).map(names=>({names,tier:t.k,w:SHARE[t.k]*(.8+(hash(r.q+names[0])%401)/1000)})));
+  const sum=ans.reduce((a,x)=>a+x.w,0)||1;ans.forEach(x=>x.pct=x.w/sum*100);return {q:r.q,ans}})}
 /* Three questions a day, taken in order through the list so no question repeats until every one has been used. */
 function pick(){
   const n=pool.length,k=Math.min(PER,n),from=((LIVE?DAYNO-1:ROUND)*k)%n;
@@ -434,13 +439,13 @@ function between(){
 function finish(a,typed){
   if(!play.started)return;
   stopTimer();const q=qs[play.results.length],top=[...TIERS].reverse().find(t=>q.ans.some(x=>x.tier===t.k));
-  const r={q:q.q,typed:String(typed||"").slice(0,80),shown:a?a.names[0]:"",tier:a?a.tier:"",pts:a?TIER[a.tier].pts:0,
+  const r={q:q.q,typed:String(typed||"").slice(0,80),shown:a?a.names[0]:"",tier:a?a.tier:"",pts:a?TIER[a.tier].pts:0,pct:a?a.pct:null,
     best:top?q.ans.filter(x=>x.tier===top.k).map(x=>x.names[0]).slice(0,3).join(", "):"",bestTier:top?top.k:""};
   play.results.push(r);play.started=null;savePlay();
   showStamp(r);setScore(total());renderMap();scene.pop(r.tier,r.pts);if(r.tier==="t")scene.confetti();
   $("p-answer").disabled=true;$("p-submit").hidden=true;$("p-go").hidden=false;$("p-go").disabled=false;
   $("p-go").textContent=play.results.length>=N?"See report card":"Next room";
-  if(a)fb((a.names.some(x=>norm(x)===norm(typed))?a.names[0]+" is on the list. ":"Counted as "+a.names[0]+". ")+TIER[a.tier].name+", "+TIER[a.tier].hint+".","good");else fb("The bell rang. Tardy, no points for this room.","bad");
+  if(a)fb((a.names.some(x=>norm(x)===norm(typed))?a.names[0]+" is on the list. ":"Counted as "+a.names[0]+". ")+TIER[a.tier].name+". About "+pctText(a.pct)+" of people would say this (estimate).","good");else fb("The bell rang. Tardy, no points for this room.","bad");
   $("p-go").focus({preventScroll:true});
 }
 /* Autocorrect: exact match first, then an answer inside what was typed (or most of an answer typed), then small typos. */
@@ -488,7 +493,7 @@ function showReport(scroll){
     const ans=document.createElement("div");ans.className="ans";const c=document.createElement("span");c.className="chip t-"+(r.tier||"x");c.textContent=r.tier?TIER[r.tier].name:"Tardy";
     ans.append(r.shown||r.typed||"No answer",c);
     const pts=document.createElement("div");pts.className="pts";pts.textContent=r.pts;
-    const sm=document.createElement("small");sm.textContent=r.q+(r.best?" Best on the list ("+TIER[r.bestTier].name+"): "+r.best+".":"");
+    const sm=document.createElement("small");sm.textContent=(r.pct!=null?"Estimated rarity: about "+pctText(r.pct)+" would say this. ":"")+r.q+(r.best?" Best on the list ("+TIER[r.bestTier].name+"): "+r.best+".":"");
     d.append(no,ans,pts,sm);rows.append(d)});
   if(scroll)$("report").scrollIntoView({block:"nearest",behavior:"smooth"});
 }

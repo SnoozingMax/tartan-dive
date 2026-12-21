@@ -307,6 +307,7 @@ function clean(list){
 /* Estimated rarity. These are not real player counts: each answer gets a share based on its ranking, with a little variation, and the shares in a question add up to 100%. */
 const SHARE={s:10,c:6,p:4,a:2,v:1,t:.3};
 const pctText=p=>p<1?"under 1%":Math.round(p)+"%";
+const aboutPct=p=>p<1?"Under 1%":"About "+Math.round(p)+"%";
 function toPool(list){return list.map(r=>{
   const ans=TIERS.flatMap(t=>r[t.k].split(",").map(x=>x.split("/").map(y=>y.trim()).filter(Boolean)).filter(n=>n.length).map(names=>({names,tier:t.k,w:SHARE[t.k]*(.8+(hash(r.q+names[0])%401)/1000)})));
   const sum=ans.reduce((a,x)=>a+x.w,0)||1;ans.forEach(x=>x.pct=x.w/sum*100);return {q:r.q,ans}})}
@@ -515,7 +516,7 @@ function finish(a,typed){
   showStamp(r);setScore(total());renderMap();scene.pop(r.tier,r.pts);if(r.tier==="t")scene.confetti();sfx(r.tier||"x");
   $("p-answer").disabled=true;$("p-submit").hidden=true;$("p-go").hidden=false;$("p-go").disabled=false;
   $("p-go").textContent=play.results.length>=N?"See report card":"Next room";
-  if(a)fb((a.names.some(x=>norm(x)===norm(typed))?a.names[0]+" is on the list. ":"Counted as "+a.names[0]+". ")+TIER[a.tier].name+". About "+pctText(a.pct)+" of people would say this (estimate).","good");else fb("The bell rang. Tardy, no points for this room.","bad");
+  if(a)fb((a.names.some(x=>norm(x)===norm(typed))?a.names[0]+" is on the list. ":"Counted as "+a.names[0]+". ")+TIER[a.tier].name+". "+aboutPct(a.pct)+" of people would say this (estimate).","good");else fb("The bell rang. Tardy, no points for this room.","bad");
   $("p-go").focus({preventScroll:true});
 }
 /* Autocorrect: exact match first, then an answer inside what was typed (or most of an answer typed), then small typos. */
@@ -564,7 +565,7 @@ function showReport(scroll){
     const ans=document.createElement("div");ans.className="ans";const c=document.createElement("span");c.className="chip t-"+(r.tier||"x");c.textContent=r.tier?TIER[r.tier].name:"Tardy";
     ans.append(r.shown||r.typed||"No answer",c);
     const pts=document.createElement("div");pts.className="pts";pts.textContent=r.pts;
-    const sm=document.createElement("small");sm.textContent=(r.pct!=null?"Estimated rarity: about "+pctText(r.pct)+" would say this. ":"")+r.q+(r.tier&&r.tier===r.bestTier?" You found the best answer!":r.best?" Best on the list ("+TIER[r.bestTier].name+"): "+r.best+".":"");
+    const sm=document.createElement("small");sm.textContent=(r.pct!=null?"Estimated rarity: "+aboutPct(r.pct).toLowerCase()+" would say this. ":"")+r.q+(r.tier&&r.tier===r.bestTier?" You found the best answer!":r.best?" Best on the list ("+TIER[r.bestTier].name+"): "+r.best+".":"");
     d.append(no,ans,pts,sm);
     /* every answer that was on the list, grouped by ranking */
     const src=pool.find(x=>x.q===r.q);

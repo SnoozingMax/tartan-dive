@@ -134,7 +134,7 @@ claude-header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:18
   <div class="rank"><span id="r-icon"></span><h2 id="r-rank"></h2><span class="chip" id="r-chip"></span></div>
   <p style="margin:0" id="r-total"></p>
   <div class="rows" id="r-rows"></div>
-  <div class="row"><button id="r-copy" type="button">Copy report card</button></div>
+  <div class="row"><button id="r-copy" type="button">Copy report card</button><button id="r-next" type="button" class="quiet" hidden>Test the next 3 questions</button><button id="r-again" type="button" class="quiet" hidden>Replay these 3</button></div>
   <p class="fb" id="r-fb" role="status">The next dive opens at midnight.</p>
 </section>
 
@@ -262,6 +262,7 @@ const STARTER=[
  {q:"Name a math class in the middle or upper school.",s:"Pre-Algebra / Prealgebra, Algebra 1 / Algebra I, Algebra 1A, Algebra 1B, Geometry, Geometry Honors / Honors Geometry",c:"Post-AP Linear Algebra / Linear Algebra",p:"Algebra 2 / Algebra II, Algebra 2 Honors / Honors Algebra 2 / Algebra II Honors, AP Calc / AP Calculus",a:"AP Calc AB / AP Calculus AB / Calc AB, AP Calc BC / AP Calculus BC / Calc BC, AP Pre-Calc / AP Precalc / AP Precalculus / AP Pre-Calculus, Calc 1 / Calculus 1 / Calculus I, Pre-Calc / Precalc / Precalculus / Pre-Calculus",v:"AP Statistics / AP Stats / Statistics / Stats, Post-AP Multivariable Calculus / Multivariable Calculus / Multivariable Calc / Multivariable / Multi, Pre-Calc AB / Precalc AB / Precalculus AB, Precalc BC Honors / Pre-Calc BC Honors / Precalc BC / Pre-Calc BC / Precalculus BC Honors",t:"Intro to Data Science / Data Science / Introduction to Data Science"},
  {q:"Name an official SMES Instagram account.",s:"@smtartans / smtartans / St. Margaret's Episcopal School / St Margarets / SMES / Tartans, @smesathletics / smesathletics / Athletics / SMES Athletics",c:"@smestivities / smestivities / Upper School ASB / ASB / Smestivities",p:"@ms_smesathletics / ms_smesathletics / Middle School Athletics / MS Athletics, @smesfootball / smesfootball / Football / SMES Football, @smestheater / smestheater / Theater / Theatre / SMES Theater",a:"@smesdance / smesdance / Dance / SMES Dance, @smesorchestra / smesorchestra / Orchestra / SMES Orchestra, @smesbands / smesbands / Bands / Band / SMES Bands, @tartanalumni / tartanalumni / Tartan Alumni / Alumni / Tartan Alumni Association",v:"@smeshouseleagues / smeshouseleagues / House Leagues / House League, @smescinematicarts / smescinematicarts / Cinematic Arts / Film, @smes.bakes / smesbakes / Bakes Club / Bakes / Baking, @smes_kitchen / smeskitchen / The SMES Kitchen / SMES Kitchen / Kitchen, @tartanalumni2020 / tartanalumni2020 / Class of 2020 / Class of 2020 Alumni / 2020 Alumni",t:"@smesclinicalmusic / smesclinicalmusic / Clinical Music / SMES Clinical Music"},
  {q:"Name a building in the school.",s:"Middle School, Lower School, High School / Upper School, The Commons / Commons, The PAC / PAC / Performing Arts Center",c:"Tartan Field, Chalmers Field / Chalmers",p:"Library, Sillers Hall / Sillers, Champagne Gym / Champagne / Gym, Preschool / Pre-School / Early School, Pasternack Fieldhouse / Pasternack / Fieldhouse / Field House / Pasternack Field House",a:"",v:"Greenhouse / Green House, Shack / The Shack",t:"Vehicle Storage"}];
+let ROUND=0;try{ROUND=LIVE?0:(parseInt(localStorage.getItem("tartandive.round"))||0)}catch(e){}
 const SECS=25,PER=3,blank=()=>({q:"",s:"",c:"",p:"",a:"",v:"",t:""});
 const now=new Date(),pad=n=>String(n).padStart(2,"0");
 const TODAY=now.getFullYear()+"-"+pad(now.getMonth()+1)+"-"+pad(now.getDate());
@@ -292,10 +293,10 @@ function clean(list){
 function toPool(list){return list.map(r=>({q:r.q,ans:TIERS.flatMap(t=>r[t.k].split(",").map(x=>x.split("/").map(y=>y.trim()).filter(Boolean)).filter(n=>n.length).map(names=>({names,tier:t.k})))}))}
 /* Three questions a day, taken in order through the list so no question repeats until every one has been used. */
 function pick(){
-  const n=pool.length,k=Math.min(PER,n),from=((DAYNO-1)*k)%n;
+  const n=pool.length,k=Math.min(PER,n),from=((LIVE?DAYNO-1:ROUND)*k)%n;
   return Array.from({length:k},(_,i)=>pool[(from+i)%n]);
 }
-function loadPlay(){try{const p=JSON.parse(localStorage.getItem("tartandive.play"));if(p&&p.day===TODAY&&p.stamp===stamp&&Array.isArray(p.results))return p}catch(e){}return {day:TODAY,stamp,results:[],started:null}}
+function loadPlay(){try{const p=JSON.parse(localStorage.getItem("tartandive.play"));if(p&&p.day===TODAY&&p.stamp===stamp&&(LIVE||p.round===ROUND)&&Array.isArray(p.results))return p}catch(e){}return {day:TODAY,stamp,round:ROUND,results:[],started:null}}
 function savePlay(){try{localStorage.setItem("tartandive.play",JSON.stringify(play))}catch(e){}}
 function setPool(list){
   const c=clean(list);if(!c.out.length)return false;
@@ -464,7 +465,7 @@ function untilMidnight(){const n=new Date(),m=new Date(n.getFullYear(),n.getMont
 /* Report card: the end screen, shown in place of the question panel */
 function showReport(scroll){
   $("stage").hidden=true;$("report").hidden=false;$("placard").textContent="Graduation";$("count").textContent="Dive complete";$("b-stamp").hidden=true;renderMap();setScore(total());if(scroll)scene.confetti();
-  const k=finalRank();$("r-rank").textContent=TIER[k].name;$("r-icon").replaceChildren(iconCanvas(k));$("r-fb").textContent="Next dive opens in "+untilMidnight()+".";$("r-chip").className="chip t-"+k;$("r-chip").textContent="Final rank";
+  const k=finalRank();$("r-rank").textContent=TIER[k].name;$("r-icon").replaceChildren(iconCanvas(k));$("r-fb").textContent=LIVE?"Next dive opens in "+untilMidnight()+".":"Preview mode: replay and test every question as much as you want. Official dives start Jan 5, one play a day.";$("r-next").hidden=$("r-again").hidden=LIVE;$("r-chip").className="chip t-"+k;$("r-chip").textContent="Final rank";
   $("r-total").textContent=total()+" of "+(N*100)+" points across "+N+" classrooms.";
   const rows=$("r-rows");rows.textContent="";
   play.results.forEach((r,i)=>{
@@ -477,12 +478,15 @@ function showReport(scroll){
     d.append(no,ans,pts,sm);rows.append(d)});
   if(scroll)$("report").scrollIntoView({block:"nearest",behavior:"smooth"});
 }
+const rounds=()=>Math.max(1,Math.ceil(pool.length/Math.min(PER,pool.length)));
+$("r-next").addEventListener("click",()=>{if(LIVE)return;ROUND=(ROUND+1)%rounds();try{localStorage.setItem("tartandive.round",ROUND)}catch(e){}qs=pick();N=qs.length;freshPlay();document.querySelector(".hallway").scrollIntoView({block:"start"})});
+$("r-again").addEventListener("click",()=>{if(LIVE)return;freshPlay();document.querySelector(".hallway").scrollIntoView({block:"start"})});
 $("r-copy").addEventListener("click",async()=>{
   const lines=[LIVE?"The Tartan Dive, dive "+DAYNO:"The Tartan Dive, preview",play.results.map(r=>r.tier?TIER[r.tier].sq:"✖️").join(" "),TIER[finalRank()].name+", "+total()+"/"+(N*100)];
   try{await navigator.clipboard.writeText(lines.join("\n"));$("r-fb").textContent="Copied. Paste it anywhere."}catch(e){$("r-fb").textContent="Couldn't copy here: "+lines.join("  ")}
 });
 function render(){
-  $("day-label").textContent=LIVE?"Dive "+DAYNO+" · "+now.toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"}):"Preview · Dive 1 opens Jan 5";
+  $("day-label").textContent=LIVE?"Dive "+DAYNO+" · "+now.toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"}):"Preview · round "+(ROUND%rounds()+1)+" of "+rounds()+" · Dive 1 opens Jan 5";
   shown=total();$("score").textContent=shown;stopTimer();
   if(play.results.length>=N){showReport();return}
   $("stage").hidden=false;$("report").hidden=true;
@@ -517,7 +521,7 @@ $("gate").addEventListener("submit",async e=>{e.preventDefault();
   if(ok)showStaff();else{$("gate-fb").className="fb bad";$("gate-fb").textContent="Wrong code. The door stays locked."}});
 function keyMsg(t,cls){$("key-fb").className="fb "+(cls||"");$("key-fb").textContent=t}
 const NO_SAVE="Couldn't save. Only the owner of this page can save, and only while signed in to Claude.";
-function freshPlay(){try{localStorage.removeItem("tartandive.play")}catch(e){}play={day:TODAY,stamp,results:[],started:null};render()}
+function freshPlay(){try{localStorage.removeItem("tartandive.play")}catch(e){}play={day:TODAY,stamp,round:ROUND,results:[],started:null};scene.placed=false;render()}
 $("q-add").addEventListener("click",()=>{draft.push(blank());renderCards();$("q"+(draft.length-1)+"-q").focus()});
 $("key-blank").addEventListener("click",()=>{draft=Array.from({length:7},blank);renderCards();keyMsg("7 blank templates. Nothing changes for players until you save.")});
 $("key-save").addEventListener("click",async()=>{

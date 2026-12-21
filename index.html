@@ -134,10 +134,12 @@ claude-header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:18
 .rr small{grid-column:2/4;color:var(--soft)}
 .all{grid-column:1/-1;margin-top:4px}
 .all summary{cursor:pointer;font:700 12px/1 var(--label);text-transform:uppercase;color:var(--blue);padding:8px 0;min-height:32px}
-.all .tl{display:grid;grid-template-columns:140px 1fr;gap:4px 10px;align-items:start;padding:5px 0;font-size:14px;border-top:1px dashed var(--line)}
-.all .tl .chip{justify-self:start}
-.all .me{background:var(--sky);font-weight:700;padding:0 4px}
-@media (max-width:560px){.all .tl{grid-template-columns:1fr}}
+/* one shared grid, so the ranking column is always as wide as its longest label and never covers the answers */
+.all .tlist{display:grid;grid-template-columns:max-content minmax(0,1fr);font-size:14px}
+.all .tc,.all .tn{padding:6px 0;border-top:1px dashed var(--line)}
+.all .tc{padding-right:12px}
+.all .me{background:var(--sky);font-weight:700;padding:0 3px}
+@media (max-width:560px){.all .tlist{grid-template-columns:minmax(0,1fr)}.all .tc{padding:8px 0 0}.all .tn{border-top:0;padding-top:4px}}
 .rr .ans{display:flex;gap:8px;align-items:center;flex-wrap:wrap;min-width:0;overflow-wrap:anywhere}
 </style>
 <section class="card" id="report" hidden>
@@ -565,11 +567,11 @@ function showReport(scroll){
     d.append(no,ans,pts,sm);
     /* every answer that was on the list, grouped by ranking */
     const src=pool.find(x=>x.q===r.q);
-    if(src){const det=document.createElement("details");det.className="all";const su=document.createElement("summary");su.textContent="See every answer ("+src.ans.length+")";det.append(su);
+    if(src){const det=document.createElement("details");det.className="all";const su=document.createElement("summary");su.textContent="See every answer ("+src.ans.length+")";det.append(su);const tlist=document.createElement("div");tlist.className="tlist";det.append(tlist);
       TIERS.forEach(t=>{const list=src.ans.filter(a=>a.tier===t.k);if(!list.length)return;
-        const row=document.createElement("div");row.className="tl";const chip=document.createElement("span");chip.className="chip t-"+t.k;chip.textContent=t.name+" · "+t.pts;
-        const names=document.createElement("div");list.forEach((a,j)=>{const sp=document.createElement("span");sp.textContent=a.names[0];if(r.tier===t.k&&a.names[0]===r.shown){sp.className="me";sp.textContent+=" (yours)"}names.append(sp,j<list.length-1?", ":"")});
-        row.append(chip,names);det.append(row)});
+        const tc=document.createElement("div");tc.className="tc";const chip=document.createElement("span");chip.className="chip t-"+t.k;chip.textContent=t.name+" · "+t.pts;
+        const names=document.createElement("div");names.className="tn";list.forEach((a,j)=>{const sp=document.createElement("span");sp.textContent=a.names[0];if(r.tier===t.k&&a.names[0]===r.shown){sp.className="me";sp.textContent+=" (yours)"}names.append(sp,j<list.length-1?", ":"")});
+        tc.append(chip);tlist.append(tc,names)});
       d.append(det)}
     rows.append(d)});
   if(scroll)$("report").scrollIntoView({block:"nearest",behavior:"smooth"});

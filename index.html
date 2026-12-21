@@ -37,7 +37,8 @@ canvas.px{image-rendering:pixelated;image-rendering:crisp-edges}
 .t-p{background:var(--sky);color:var(--navy)}
 .t-a{background:var(--blue);color:var(--white)}
 .t-v{background:var(--navy);color:var(--white)}
-.t-t{background:var(--plaid);color:#fff;text-shadow:0 1px 2px #0f2557,0 0 6px #0f2557}
+/* plaid built from a mirrored tile that is centered on the label, so the stripes are the same on the left and right */
+.t-t{background:linear-gradient(0deg,rgba(200,16,46,.9) 0 3px,transparent 3px calc(100% - 3px),rgba(200,16,46,.9) calc(100% - 3px)),linear-gradient(90deg,rgba(255,255,255,.45) 0 1px,transparent 1px 15px,rgba(200,16,46,.8) 15px 21px,transparent 21px 35px,rgba(255,255,255,.45) 35px 36px) center/36px 100% repeat-x,#0f2557;color:#fff;text-shadow:0 1px 2px #0f2557,0 0 6px #0f2557}
 .t-x{background:var(--mist);color:var(--soft)}
 :root[data-mode="dark"]{--white:#0a1330;--navy:#e6ecff;--blue:#6b97ff;--sky:#1d2f66;--red:#ff4766;--mist:#131f47;--line:#33457d;--soft:#9daad3;--blush:#3b1526;--sky0:#060b20;color-scheme:dark}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

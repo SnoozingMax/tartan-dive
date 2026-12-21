@@ -27,7 +27,9 @@ button:disabled{opacity:.5;cursor:default}
 input{font:400 17px var(--body);color:var(--navy);background:var(--white);border:3px solid var(--navy);border-radius:0;padding:10px 12px;width:100%}
 input:focus{outline:0;background:var(--mist);box-shadow:4px 4px 0 var(--blue)}
 [hidden]{display:none!important}
-#bg{position:fixed;inset:0;width:100%;height:100%;z-index:-1}
+#bg{position:fixed;top:0;left:0;width:100vw;height:100vh;height:100lvh;z-index:-1;transform:translateZ(0);pointer-events:none}
+html{overscroll-behavior-y:none}
+body{overflow-x:clip}
 canvas.px{image-rendering:pixelated;image-rendering:crisp-edges}
 .chip{display:inline-flex;align-items:center;gap:6px;font:700 11px/1 var(--label);letter-spacing:0;text-transform:uppercase;padding:5px 8px;white-space:nowrap}
 .t-s{background:var(--mist);color:var(--navy)}
@@ -392,7 +394,8 @@ function drawScene(){
 /* Animated page background: a pixel sky over a school skyline. Night with stars and a moon in dark mode, day with clouds and a sun in light mode. */
 const bg={cv:null,c:null,w:0,h:0,t:0,stars:[],clouds:[],bld:[]};
 function bgSize(){
-  const cv=bg.cv;if(!cv)return;bg.w=cv.width=Math.max(60,Math.ceil(innerWidth/4));bg.h=cv.height=Math.max(60,Math.ceil(innerHeight/4));
+  const cv=bg.cv;if(!cv)return;const box=cv.getBoundingClientRect(),w=Math.max(60,Math.ceil((box.width||innerWidth)/4)),h=Math.max(60,Math.ceil((box.height||innerHeight)/4));
+  if(w===bg.w&&Math.abs(h-bg.h)<30)return;bg.w=cv.width=w;bg.h=cv.height=h;
   let s=4711;const r=()=>{s=(s*1103515245+12345)&0x7fffffff;return s/0x7fffffff};
   bg.stars=Array.from({length:Math.round(bg.w*bg.h/240)},()=>({x:r()*bg.w|0,y:r()*bg.h*.8|0,p:r()*60|0,b:r()<.3}));
   bg.clouds=Array.from({length:Math.max(4,bg.w/60|0)},()=>({x:r()*bg.w,y:4+r()*bg.h*.5|0,w:14+r()*20|0,v:.03+r()*.07}));
@@ -421,7 +424,8 @@ function drawBg(){
   const fx=Math.round(W*.88),fh=40;c.fillStyle=dark?"#33457d":"#8fabdf";c.fillRect(fx,H-fh,1,fh);
   for(let i=0;i<9;i++){const o=Math.round(Math.sin(t/4+i/1.6));c.fillStyle=i===3?"#c8102e":"#1f55c4";c.fillRect(fx+1+i,H-fh+1+o,1,7);c.fillStyle="#c8102e";c.fillRect(fx+1+i,H-fh+3+o,1,1);c.fillStyle="#ffffff";c.fillRect(fx+1+i,H-fh+6+o,1,1);if(i===6)c.fillRect(fx+1+i,H-fh+1+o,1,7)}
 }
-function tickBg(){if(document.hidden||still())return;bg.t++;drawBg()}
+let scrolling=0;addEventListener("scroll",()=>{scrolling=Date.now()},{passive:true});
+function tickBg(){if(document.hidden||still()||Date.now()-scrolling<200)return;bg.t+=2;drawBg()}
 
 function tickScene(){
   if(document.hidden||still())return;scene.t++;
@@ -468,7 +472,7 @@ function showQuestion(rem){
   $("b-text").textContent=q.q;$("b-stamp").hidden=true;
   $("p-answer").hidden=false;$("p-answer").disabled=false;$("p-answer").value="";$("p-submit").hidden=false;$("p-go").hidden=true;fb("");
   renderMap();runTimer(rem);$("p-answer").focus({preventScroll:true});
-  if(innerWidth<=560)document.querySelector(".hallway").scrollIntoView({block:"start",behavior:still()?"auto":"smooth"});
+  if(innerWidth<=560){const top=document.querySelector(".hallway").getBoundingClientRect().top;if(top<-10||top>innerHeight*.25)document.querySelector(".hallway").scrollIntoView({block:"start",behavior:still()?"auto":"smooth"})}
 }
 function between(){
   const i=play.results.length;
@@ -610,7 +614,7 @@ async function loadDb(){
 }
 function start(d){
   TIERS.forEach(t=>{const li=document.createElement("li"),c=document.createElement("span"),b=document.createElement("b");c.className="chip t-"+t.k;c.textContent=t.name;b.textContent=t.pts;const h=document.createElement("span");h.className="h";h.textContent=t.hint;li.append(iconCanvas(t.k),b,c,h);$("legend").append(li)});
-  drawLogo();bg.cv=$("bg");bg.c=bg.cv.getContext("2d");bgSize();addEventListener("resize",bgSize);setInterval(tickBg,110);scene.ctx=$("cv").getContext("2d");setInterval(tickScene,60);
+  drawLogo();bg.cv=$("bg");bg.c=bg.cv.getContext("2d");bgSize();addEventListener("resize",bgSize);setInterval(tickBg,220);scene.ctx=$("cv").getContext("2d");setInterval(tickScene,60);
   setMode(document.documentElement.dataset.mode==="light"?"light":"dark");$("mode-btn").addEventListener("click",()=>setMode(document.documentElement.dataset.mode==="dark"?"light":"dark"));
   setPool(STARTER);render();
   const go=()=>{if(ready)return;ready=true;render();if(d&&Array.isArray(d.draft)&&d.draft.length)draft=d.draft.map(r=>({...blank(),...r}));if(d&&d.staff){showStaff();$("lounge").hidden=false}};

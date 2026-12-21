@@ -46,47 +46,46 @@ canvas.px{image-rendering:pixelated;image-rendering:crisp-edges}
 
 <style>
 claude-header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:18px 0 0}
-.mark{font:700 clamp(26px,6.4vw,40px)/1 var(--display);letter-spacing:.04em;text-transform:uppercase;text-shadow:3px 3px 0 var(--sky)}
+.title{display:flex;flex-direction:column;gap:5px;margin-right:auto;min-width:0}
+.btns{display:flex;gap:10px}
+.mark{font:700 clamp(24px,5.6vw,34px)/1 var(--display);letter-spacing:.04em;text-transform:uppercase;text-shadow:3px 3px 0 var(--sky)}
 .mark em{font-style:normal;color:var(--red)}
 #logo{width:46px;height:46px;border:3px solid var(--navy);box-shadow:3px 3px 0 var(--navy);flex:none}
-.day{font:400 12px var(--label);letter-spacing:0;text-transform:uppercase;color:var(--soft);margin-right:auto}
+.day{font:400 12px var(--label);letter-spacing:0;text-transform:uppercase;color:var(--soft)}
 </style>
 <claude-header>
   <canvas class="px" id="logo" width="20" height="20" role="img" aria-label="The Tartan Dive logo: a white Scottie on plaid"></canvas>
-  <div class="mark">The <em>Tartan</em> Dive</div>
-  <div class="day" id="day-label">Today's dive</div>
-  <button class="quiet" id="mode-btn" type="button">Light mode</button>
-  <button class="quiet" id="lounge-open" type="button">Teachers' lounge</button>
+  <div class="title"><div class="mark">The <em>Tartan</em> Dive</div><div class="day" id="day-label">Today's dive</div></div>
+  <div class="btns"><button class="quiet" id="mode-btn" type="button">Light mode</button><button class="quiet" id="lounge-open" type="button">Teachers' lounge</button></div>
 </claude-header>
 
 <style>
 .hallway{padding-right:4px}
 .scene{position:relative;border:3px solid var(--navy);box-shadow:4px 4px 0 var(--navy);background:var(--mist);line-height:1}
-.scene canvas{display:block;width:100%;height:auto;aspect-ratio:256/112}
+.scene canvas{display:block;width:100%;height:auto;aspect-ratio:256/132}
 .hud{position:absolute;top:8px;display:flex;gap:6px;flex-wrap:wrap;font:700 clamp(11px,2.3vw,14px)/1 var(--label);letter-spacing:0;text-transform:uppercase}
 .hud span{background:var(--white);border:2px solid var(--navy);padding:5px 8px}
-#count{font:700 clamp(12px,2.4vw,14px)/1.15 var(--body);letter-spacing:0;text-transform:none}
 .hud.l{left:8px;max-width:68%}.hud.r{right:8px}
 #count{color:var(--soft)}
-.secs{position:absolute;right:8px;bottom:8px;min-width:40px;text-align:center;background:var(--white);border:2px solid var(--navy);padding:5px 8px;font:700 clamp(13px,2.8vw,16px)/1 var(--label)}
+.secs{position:absolute;right:8px;bottom:14px;min-width:40px;text-align:center;background:var(--white);border:2px solid var(--navy);padding:5px 8px;font:700 clamp(13px,2.8vw,16px)/1 var(--label)}
 .secs:empty{display:none}
 .stamp{position:absolute;right:5%;top:50%;transform:translateY(-50%) rotate(-5deg);display:flex;flex-direction:column;align-items:center;gap:5px;font:700 clamp(13px,3.2vw,22px)/1 var(--label);text-transform:uppercase;letter-spacing:0;padding:10px 14px;border:3px solid var(--navy);box-shadow:4px 4px 0 var(--navy);animation:stamp .38s cubic-bezier(.2,1.6,.4,1)}
 .stamp canvas{width:32px;height:32px;background:#fff;border:2px solid #0f2557}
 .stamp small{font:400 12px var(--label);text-shadow:none}
 @keyframes stamp{from{transform:translateY(-50%) scale(2.6) rotate(-22deg);opacity:0}}
-.timer{height:14px;border:3px solid var(--navy);border-top:0;background:var(--white);box-shadow:4px 4px 0 var(--navy)}
+.timer{position:absolute;left:0;right:0;bottom:0;height:8px;background:color-mix(in srgb,var(--navy) 22%,transparent)}
 .timer i{display:block;height:100%;width:0;background:var(--blue)}
 .timer.late i{background:var(--red)}
 </style>
 <section class="hallway" aria-label="School hallway">
   <div class="scene">
-    <canvas class="px" id="cv" width="256" height="112" role="img" aria-label="A Scottie dog walking down a school hallway past classroom doors"></canvas>
-    <div class="hud l"><span id="placard">Front doors</span><span id="count">3 rooms, 25 seconds each</span></div>
+    <canvas class="px" id="cv" width="256" height="132" role="img" aria-label="A Scottie dog walking down a school hallway past classroom doors"></canvas>
+    <div class="hud l"><span id="placard">Front doors</span><span id="count">3 rooms · 25 sec each</span></div>
     <div class="hud r"><span><b id="score">0</b> pts</span></div>
     <div class="stamp" id="b-stamp" hidden></div>
     <div class="secs" id="secs"></div>
+    <div class="timer" id="timer"><i></i></div>
   </div>
-  <div class="timer" id="timer"><i></i></div>
 </section>
 
 <style>
@@ -213,14 +212,13 @@ button{touch-action:manipulation}
 @media (max-width:560px){
   main{padding:0 12px 48px;gap:16px}
   claude-header{padding-top:12px;gap:8px}
-  .day{flex-basis:100%;order:3;margin:0}
+  .btns{flex-basis:100%}.btns button{flex:1}
   #logo{width:38px;height:38px}
   claude-header button.quiet{min-height:40px}
-  #mode-btn{margin-left:auto}
   #count{display:none}
   .hud{top:6px}.hud.l{left:6px}.hud.r{right:6px}
   .hud span{padding:4px 6px}
-  .secs{right:6px;bottom:6px}
+  .secs{right:6px;bottom:12px}
   .stamp{right:4%;padding:6px 9px;gap:3px;box-shadow:3px 3px 0 var(--navy)}
   .stamp canvas{width:22px;height:22px}
   .stamp small{font-size:10px}
@@ -329,7 +327,7 @@ const DOG=["...........P..P.","...........PPPP.","P.........PPEPPP","P.........P
 const LEGS=[[".PP.PP..PP.PP...",".PP.PP..PP.PP..."],["..PP.PP.PP..PP..","..P...P..P...P.."]];
 const DIG={0:"111101101101111",1:"010110010010111",2:"111001111100111",3:"111001111001111",4:"101101111001001",5:"111100111001111",6:"111100111101111",7:"111001001001001",8:"111101111101111",9:"111101111001111","+":"000010111010000"};
 function blit(c,rows,x,y){rows.forEach((r,j)=>{for(let i=0;i<r.length;i++)if(r[i]!=="."){c.fillStyle=PAL[r[i]];c.fillRect(x+i,y+j,1,1)}})}
-function num(c,str,x,y,col){c.fillStyle=col;[...String(str)].forEach((ch,k)=>{const d=DIG[ch];if(d)for(let i=0;i<15;i++)if(d[i]==="1")c.fillRect(x+k*4+i%3,y+(i/3|0),1,1)})}
+function num(c,str,x,y,col,z=1){c.fillStyle=col;[...String(str)].forEach((ch,k)=>{const d=DIG[ch];if(d)for(let i=0;i<15;i++)if(d[i]==="1")c.fillRect(x+(k*4+i%3)*z,y+(i/3|0)*z,z,z)})}
 function iconCanvas(k){const c=document.createElement("canvas");c.width=c.height=8;c.className="px";c.setAttribute("aria-hidden","true");blit(c.getContext("2d"),ICON[k],0,0);return c}
 /* The game's own badge: a white Scottie on a plaid tile. Also used as the tab icon. */
 function drawLogo(){
@@ -347,9 +345,11 @@ const ROOMW=170,scene={x:46,to:46,t:0,hop:0,pops:[],bits:[],ctx:null,placed:fals
   door:i=>200+i*ROOMW,end:()=>200+N*ROOMW,
   go(to){this.to=to;if(!this.placed||still()){this.x=to;this.placed=true}drawScene()},
   pop(k,pts){if(still())return;this.hop=6;if(k)this.pops.push({k,pts,age:0})},
-  confetti(){if(still())return;for(let i=0;i<70;i++)this.bits.push({x:20+Math.random()*216,y:-Math.random()*40,vy:1+Math.random()*2,vx:Math.random()*2-1,c:"RBWNK"[i%5]})}};
+  confetti(n=70){if(still())return;for(let i=0;i<n;i++)this.bits.push({x:Math.random()*256,y:-20-Math.random()*(n>100?160:40),vy:1+Math.random()*2,vx:Math.random()*2-1,c:"SBWCK"[i%5]})}};
 function drawScene(){
-  const c=scene.ctx;if(!c)return;const W=256,cam=Math.round(scene.x)-92,done=play?play.results.length:0;
+  const c=scene.ctx;if(!c)return;const W=256,cam=Math.round(scene.x)-92,done=play?play.results.length:0,grad=!!play&&done>=N;
+  /* a plain strip of ceiling at the top keeps the labels off the lights and bunting */
+  c.setTransform(1,0,0,1,0,0);c.fillStyle=PAL.S;c.fillRect(0,0,W,20);c.translate(0,20);
   c.fillStyle=PAL.M;c.fillRect(0,0,W,112);c.fillStyle=PAL.S;c.fillRect(0,0,W,7);c.fillStyle=PAL.N;c.fillRect(0,7,W,1);
   const each=(step,fn)=>{for(let wx=Math.floor(cam/step)*step;wx<cam+W;wx+=step)fn(wx-cam,wx)};
   each(64,sx=>{c.fillStyle=PAL.W;c.fillRect(sx+22,2,20,3);c.fillStyle=PAL.L;c.fillRect(sx+22,5,20,1)});
@@ -365,11 +365,15 @@ function drawScene(){
   for(let i=0;i<N;i++){const dx=scene.door(i)-cam;if(dx<-20||dx>W+20)continue;
     c.fillStyle=PAL.N;c.fillRect(dx-15,30,30,54);c.fillStyle=PAL.R;c.fillRect(dx-13,32,26,52);c.fillStyle=PAL.D;c.fillRect(dx-13,32,2,52);c.fillRect(dx-10,58,20,1);
     c.fillStyle=PAL.N;c.fillRect(dx-9,36,18,16);c.fillStyle=PAL.S;c.fillRect(dx-8,37,16,14);c.fillStyle=PAL.W;c.fillRect(dx+8,62,2,3);
-    c.fillStyle=PAL.N;c.fillRect(dx-9,17,18,11);c.fillStyle=PAL.W;c.fillRect(dx-8,18,16,9);num(c,101+i,dx-5,20,PAL.N);
+    c.fillStyle=PAL.N;c.fillRect(dx-14,12,28,16);c.fillStyle=PAL.W;c.fillRect(dx-13,13,26,14);num(c,101+i,dx-11,15,"#0f2557",2);
     const r=play&&play.results[i];if(r){c.fillStyle=PAL.N;c.fillRect(dx-6,63,12,12);c.fillStyle=PAL.W;c.fillRect(dx-5,64,10,10);if(r.tier)blit(c,ICON[r.tier],dx-4,65);else{c.fillStyle=PAL.L;c.fillRect(dx-3,68,6,2)}}}
   /* graduation stage */
-  const ex=scene.end()-cam;if(ex<W+40){c.fillStyle=PAL.R;c.fillRect(ex-30,8,120,76);c.fillStyle=PAL.D;for(let k=0;k<20;k++)c.fillRect(ex-30+k*6,8,1,76);
-    c.fillStyle=PAL.N;c.fillRect(ex-12,26,34,22);c.fillStyle=PAL.W;c.fillRect(ex-10,28,30,18);blit(c,ICON.v,ex-7,33);blit(c,ICON.t,ex+9,33)}
+  const ex=scene.end()-cam;if(ex<W+40){c.fillStyle=PAL.R;c.fillRect(ex-30,8,230,76);c.fillStyle=PAL.D;for(let k=0;k<39;k++)c.fillRect(ex-30+k*6,8,1,76);
+    c.fillStyle=PAL.N;c.fillRect(ex-30,79,230,5);
+    /* a banner with every ranking, and balloons */
+    c.fillStyle=PAL.N;c.fillRect(ex+24,16,76,16);c.fillStyle=PAL.W;c.fillRect(ex+26,18,72,12);TIERS.forEach((t,i)=>blit(c,ICON[t.k],ex+29+i*12,20));
+    [[ex+44,44,"W"],[ex+62,38,"C"],[ex+82,46,"S"],[ex+118,30,"W"],[ex+136,40,"C"]].forEach(([bx,by,col],i)=>{const bob=still()?0:Math.round(Math.sin((scene.t+i*9)/7)*1.5),y=by+bob;
+      c.fillStyle=PAL.L;c.fillRect(bx+4,y+9,1,79-y-9);c.fillStyle=PAL[col];[5,7,9,9,9,9,7,5,3].forEach((w,r)=>c.fillRect(bx+(9-w)/2,y+r,w,1));c.fillStyle="rgba(255,255,255,.6)";c.fillRect(bx+2,y+2,1,2)})}
   /* floor */
   c.fillStyle=PAL.N;c.fillRect(0,84,W,1);
   each(16,(sx,wx)=>{for(let r=0;r<2;r++){c.fillStyle=((wx/16+r)%2+2)%2?PAL.F:PAL.G;c.fillRect(sx,85+r*14,16,14)}});
@@ -377,9 +381,11 @@ function drawScene(){
   const moving=Math.abs(scene.to-scene.x)>.5,dx=Math.round(scene.x)-cam-8,dy=73-(scene.hop>3?6-scene.hop+3:scene.hop>0?scene.hop:0);
   c.fillStyle="rgba(15,37,87,.18)";c.fillRect(dx+1,84,13,2);
   blit(c,DOG,dx,dy);blit(c,LEGS[moving?(scene.t>>1)%2:0],dx,dy+9);
+  if(grad){c.fillStyle="#0f2557";c.fillRect(dx+8,dy-3,9,2);c.fillRect(dx+10,dy-1,5,1);c.fillStyle="#fff";c.fillRect(dx+8,dy-1,1,3);c.fillRect(dx+8,dy-4,9,1)}
   if(!moving&&(scene.t>>3)%2){c.clearRect(dx,dy+2,1,1);c.fillStyle=PAL.M;c.fillRect(dx,dy+2,1,1);c.fillStyle=PAL.P;c.fillRect(dx+1,dy+2,1,1)}
   scene.pops.forEach(p=>{const py=58-p.age;c.fillStyle=PAL.N;c.fillRect(dx-1,py-1,10,10);c.fillStyle=PAL.W;c.fillRect(dx,py,8,8);blit(c,ICON[p.k],dx,py);num(c,"+"+p.pts,dx+11,py+2,PAL.N)});
   scene.bits.forEach(b=>{c.fillStyle=PAL[b.c];c.fillRect(b.x|0,b.y|0,2,2)});
+  c.setTransform(1,0,0,1,0,0);
 }
 function tickScene(){
   if(document.hidden||still())return;scene.t++;
@@ -431,7 +437,7 @@ function showQuestion(rem){
 function between(){
   const i=play.results.length;
   $("p-answer").hidden=true;$("p-answer").disabled=true;$("p-submit").hidden=true;$("p-go").hidden=false;$("p-go").disabled=!ready;$("b-stamp").hidden=true;
-  if(!i){$("placard").textContent="Front doors";$("count").textContent=N+" rooms, "+SECS+" seconds each";
+  if(!i){$("placard").textContent="Front doors";$("count").textContent=N+" rooms · "+SECS+" sec each";
     $("b-text").textContent="Walk the hall. In every classroom, name something that fits. The answer everybody says barely counts.";$("p-go").textContent="Begin first period"}
   else{$("placard").textContent="Hallway";$("count").textContent=i+" of "+N+" done";$("b-text").textContent="Room "+(101+i)+" is next. The clock starts when you walk in.";$("p-go").textContent="Walk to room "+(101+i)}
   fb(ready?"":"Unlocking the doors");renderMap();
@@ -483,7 +489,7 @@ $("p-go").addEventListener("click",()=>{
 function untilMidnight(){const n=new Date(),m=new Date(n.getFullYear(),n.getMonth(),n.getDate()+1),mins=Math.max(1,Math.round((m-n)/6e4));return (mins>=60?Math.floor(mins/60)+"h ":"")+mins%60+"m"}
 /* Report card: the end screen, shown in place of the question panel */
 function showReport(scroll){
-  $("stage").hidden=true;$("report").hidden=false;$("placard").textContent="Graduation";$("count").textContent="Dive complete";$("b-stamp").hidden=true;renderMap();setScore(total());if(scroll)scene.confetti();
+  $("stage").hidden=true;$("report").hidden=false;$("placard").textContent="Graduation";$("count").textContent="Dive complete";$("b-stamp").hidden=true;renderMap();setScore(total());if(scroll)scene.confetti(260);
   const k=finalRank();$("r-rank").textContent=TIER[k].name;$("r-icon").replaceChildren(iconCanvas(k));$("r-fb").textContent=LIVE?"Next dive opens in "+untilMidnight()+".":"Preview mode: replay and test every question as much as you want. Official dives start Jan 5, one play a day.";$("r-next").hidden=$("r-again").hidden=LIVE;$("r-chip").className="chip t-"+k;$("r-chip").textContent="Final rank";
   $("r-total").textContent=total()+" of "+(N*100)+" points across "+N+" classrooms.";
   const rows=$("r-rows");rows.textContent="";
@@ -493,7 +499,7 @@ function showReport(scroll){
     const ans=document.createElement("div");ans.className="ans";const c=document.createElement("span");c.className="chip t-"+(r.tier||"x");c.textContent=r.tier?TIER[r.tier].name:"Tardy";
     ans.append(r.shown||r.typed||"No answer",c);
     const pts=document.createElement("div");pts.className="pts";pts.textContent=r.pts;
-    const sm=document.createElement("small");sm.textContent=(r.pct!=null?"Estimated rarity: about "+pctText(r.pct)+" would say this. ":"")+r.q+(r.best?" Best on the list ("+TIER[r.bestTier].name+"): "+r.best+".":"");
+    const sm=document.createElement("small");sm.textContent=(r.pct!=null?"Estimated rarity: about "+pctText(r.pct)+" would say this. ":"")+r.q+(r.tier&&r.tier===r.bestTier?" You found the best answer!":r.best?" Best on the list ("+TIER[r.bestTier].name+"): "+r.best+".":"");
     d.append(no,ans,pts,sm);rows.append(d)});
   if(scroll)$("report").scrollIntoView({block:"nearest",behavior:"smooth"});
 }

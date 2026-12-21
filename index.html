@@ -267,7 +267,9 @@ const STARTER=[
 const SECS=25,PER=3,blank=()=>({q:"",s:"",c:"",p:"",a:"",v:"",t:""});
 const now=new Date(),pad=n=>String(n).padStart(2,"0");
 const TODAY=now.getFullYear()+"-"+pad(now.getMonth()+1)+"-"+pad(now.getDate());
-const DAYNO=Math.max(1,Math.round((Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())-Date.UTC(2026,11,20))/864e5)+1);
+/* Official dives start Jan 5, 2027 with question 1. Before that the game runs as a preview that cycles through the questions. */
+const dayUTC=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate()),SINCE=Math.round((dayUTC-Date.UTC(2027,0,5))/864e5),LIVE=SINCE>=0;
+const DAYNO=LIVE?SINCE+1:Math.max(1,Math.round((dayUTC-Date.UTC(2026,11,20))/864e5)+1);
 let pool=[],stamp="",qs=[],N=3,play=null,db=null,lockHash=DEFAULT_LOCK,ready=false,staffIn=false,saved=null,draft=[],tick=null,shown=0;
 
 function hash(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
@@ -478,11 +480,11 @@ function showReport(scroll){
   if(scroll)$("report").scrollIntoView({block:"nearest",behavior:"smooth"});
 }
 $("r-copy").addEventListener("click",async()=>{
-  const lines=["The Tartan Dive, day "+DAYNO,play.results.map(r=>r.tier?TIER[r.tier].sq:"✖️").join(" "),TIER[finalRank()].name+", "+total()+"/"+(N*100)];
+  const lines=[LIVE?"The Tartan Dive, dive "+DAYNO:"The Tartan Dive, preview",play.results.map(r=>r.tier?TIER[r.tier].sq:"✖️").join(" "),TIER[finalRank()].name+", "+total()+"/"+(N*100)];
   try{await navigator.clipboard.writeText(lines.join("\n"));$("r-fb").textContent="Copied. Paste it anywhere."}catch(e){$("r-fb").textContent="Couldn't copy here: "+lines.join("  ")}
 });
 function render(){
-  $("day-label").textContent="Dive "+DAYNO+" · "+now.toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"});
+  $("day-label").textContent=LIVE?"Dive "+DAYNO+" · "+now.toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"}):"Preview · Dive 1 opens Jan 5";
   shown=total();$("score").textContent=shown;stopTimer();
   if(play.results.length>=N){showReport();return}
   $("stage").hidden=false;$("report").hidden=true;

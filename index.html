@@ -148,12 +148,25 @@ claude-header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:18
   <div class="eyebrow">Report card</div>
   <div class="rank"><span id="r-icon"></span><h2 id="r-rank"></h2><span class="chip" id="r-chip"></span></div>
   <p style="margin:0" id="r-total"></p>
+  <div class="claim" id="claim" hidden>
+    <p id="claim-msg" role="status"></p>
+    <form class="row" id="claim-form"><input id="claim-name" maxlength="16" placeholder="Your name" autocomplete="off" autocapitalize="words" spellcheck="false" aria-label="Your name for today's top score"><button type="submit" id="claim-btn">Claim top score</button></form>
+  </div>
   <div class="rows" id="r-rows"></div>
   <div class="row"><button id="r-copy" type="button">Copy report card</button><button id="r-next" type="button" class="quiet" hidden>Test the next 3 questions</button><button id="r-again" type="button" class="quiet" hidden>Replay these 3</button></div>
   <p class="fb" id="r-fb" role="status">The next dive opens at midnight.</p>
 </section>
 
 <style>
+.topday{display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap;margin-right:4px;padding:8px 12px;background:var(--white);border:3px solid var(--navy);box-shadow:4px 4px 0 #f5c542;font:700 13px/1.2 var(--label);text-transform:uppercase}
+.topday canvas{width:24px;height:24px;flex:none}
+.topday .lab{color:var(--soft);font-weight:400}
+.topday b{overflow-wrap:anywhere}
+.topday .sc{margin-left:auto}
+.claim{padding:12px;background:#f5c542;color:#0f2557;border:3px solid #0f2557;box-shadow:4px 4px 0 var(--navy)}
+.claim p{margin:0;font-weight:700}
+.claim form{margin-top:10px}
+.claim input{color:#0f2557;background:#fff;border-color:#0f2557}
 .map{display:grid;grid-template-columns:repeat(var(--n,3),1fr);gap:10px;padding-right:4px}
 .rm{min-width:0;border:3px solid var(--navy);padding:8px 4px;text-align:center;font-family:var(--label);text-transform:uppercase;letter-spacing:0;transition:background .4s,color .4s}
 .rm:not([class*=" t-"]){color:var(--soft);border-color:var(--line);background:var(--white)}
@@ -161,6 +174,7 @@ claude-header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:18
 .rm b{display:block;font:700 13px/1 var(--label)}
 .rm span{display:block;font:400 11px/1.2 var(--label);margin-top:4px;overflow-wrap:anywhere}
 </style>
+<div class="topday" id="topday" aria-live="polite" hidden><span class="lab">Top score today</span><b id="top-name"></b><span class="sc" id="top-score"></span></div>
 <div class="map" id="map" aria-label="Today's classrooms"></div>
 
 <style>
@@ -349,7 +363,8 @@ const ICON={
  a:["NNNNNNNN","NWWWWWWN","NWWRRWWN","NWRWWRWN","NWRRRRWN","NWRWWRWN","NWWWWWWN","NNNNNNNN"],
  v:["........","...NN...",".NNNNNN.","NNNNNNNN",".NNNNNNR","..NNNN.R","..NNNN.R","........"],
  t:["NNNNNNNN","NBRBBRBN","NRRRRRRN","NBRBBRBN","NBRBBRBN",".NRRRRN.","..NRBN..","...NN..."],
- e:["..NNNN..",".NYYYYN.","NYWWYYYN","NYWYYYYN","NYYYYYYN","NYYYYYYN",".NYYYYN.","..NNNN.."]};
+ e:["..NNNN..",".NYYYYN.","NYWWYYYN","NYWYYYYN","NYYYYYYN","NYYYYYYN",".NYYYYN.","..NNNN.."],
+ top:["........","Y..YY..Y","Y..YY..Y","YY.YY.YY","YYYYYYYY","YYYYYYYY","RRRRRRRR","........"]};
 const DOG=["...........P..P.","...........PPPP.","P.........PPEPPP","P.........PPPPPP","PP........PPPPP.",".PPPPPPPPRRRPP..",".PPPPPPPPRWRP...",".PPPPPPPPPPPP...",".PPPPPPPPPPPP..."];
 const LEGS=[[".PP.PP..PP.PP...",".PP.PP..PP.PP..."],["..PP.PP.PP..PP..","..P...P..P...P.."]];
 const DIG={0:"111101101101111",1:"010110010010111",2:"111001111100111",3:"111001111001111",4:"101101111001001",5:"111100111001111",6:"111100111101111",7:"111001001001001",8:"111101111101111",9:"111101111001111","+":"000010111010000"};
@@ -591,6 +606,7 @@ function showReport(scroll){
         tc.append(chip);tlist.append(tc,names)});
       d.append(det)}
     rows.append(d)});
+  renderClaim();loadTop();
   if(scroll)$("report").scrollIntoView({block:"nearest",behavior:"smooth"});
 }
 const rounds=()=>Math.max(1,Math.ceil(pool.length/Math.min(PER,pool.length)));
@@ -662,6 +678,44 @@ async function loadDb(){
       if(!ready||(!play.results.length&&!play.started)){setPool(c.out);if(ready)render()}}}
   }catch(e){}
 }
+/* Top score of the day. Everyone shares it through one small Supabase table: one row per day, and a new score only replaces it if it is higher.
+   The key here is the publishable one, which is meant to be public. If the table can't be reached, the whole feature stays hidden. */
+const TOP_URL="https://mdcvwaprdirvffivflwi.supabase.co/rest/v1/",TOP_KEY="sb_publishable_Mg2Ulo2t-VLIErqDMTvRCQ_8bn75CMZ";
+let topRow=null,topOk=false;
+const schoolDay=()=>{try{return new Intl.DateTimeFormat("en-CA",{timeZone:"America/Los_Angeles"}).format(new Date())}catch(e){return TODAY}};
+async function topApi(path,body){const r=await fetch(TOP_URL+path,{method:body?"POST":"GET",headers:{apikey:TOP_KEY,"Content-Type":"application/json"},body:body?JSON.stringify(body):undefined});if(!r.ok)throw new Error("top "+r.status);return r.json()}
+const okRow=r=>r&&typeof r.name==="string"&&Number.isFinite(r.score)?{name:r.name.slice(0,16),score:r.score}:null;
+async function loadTop(){try{const d=await topApi("tartan_top?select=name,score&day=eq."+schoolDay());topRow=okRow(Array.isArray(d)?d[0]:null);topOk=true}catch(e){topOk=false}renderTop()}
+function renderTop(){
+  $("topday").hidden=!topOk;
+  if(topOk){$("top-name").textContent=topRow?topRow.name:"Nobody yet";$("top-score").textContent=topRow?topRow.score+" pts":"Be the first"}
+  renderClaim();
+}
+const BADNAME=/fuck|shit|bitch|cunt|nigg|fag|slut|whore|porn|penis|vagina|pussy|dick|hitler|nazi|retard|kys/;
+const cleanName=s=>String(s).replace(/[^A-Za-z0-9 ._-]/g,"").replace(/\s+/g," ").trim().slice(0,16).trim();
+const rude=s=>BADNAME.test(s.toLowerCase().replace(/0/g,"o").replace(/1/g,"i").replace(/3/g,"e").replace(/4/g,"a").replace(/5/g,"s").replace(/[^a-z]/g,""));
+/* On the report card: offer the name box only when this score would actually take the top spot. */
+function renderClaim(note){
+  const c=$("claim"),mine=total(),done=play.results.length>=N&&!$("report").hidden;
+  if(!topOk||!done||mine<=0){c.hidden=true;return}
+  c.hidden=false;let msg,form=false;
+  if(play.claimed&&topRow&&topRow.score===mine&&topRow.name===play.claimed)msg="You hold today's top score: "+mine+" points as "+topRow.name+". It stays until someone beats it or the day ends.";
+  else if(topRow&&topRow.score===mine)msg=topRow.name+" got "+mine+" first, so they keep today's top score. A tie doesn't take it.";
+  else if(topRow&&topRow.score>mine)msg=topRow.name+" holds today's top score with "+topRow.score+". You were "+(topRow.score-mine)+" short.";
+  else{form=true;msg=topRow?"You beat "+topRow.name+"'s "+topRow.score+". Put your name on today's top score.":"Nobody has a top score yet today. Put your name on it."}
+  $("claim-msg").textContent=note||msg;$("claim-form").hidden=!form;
+}
+$("claim-form").addEventListener("submit",async e=>{
+  e.preventDefault();const name=cleanName($("claim-name").value),btn=$("claim-btn");
+  if(!name)return renderClaim("Type a name first. Letters and numbers only.");
+  if(rude(name))return renderClaim("Pick a different name.");
+  btn.disabled=true;
+  try{const r=okRow(await topApi("rpc/tartan_submit",{p_name:name,p_score:total()}));if(!r)throw new Error("empty");topRow=r;
+    if(r.name===name&&r.score===total()){play.claimed=name;savePlay();sfx("e");scene.confetti();try{localStorage.setItem("tartandive.name",name)}catch(e){}}
+    renderTop()}
+  catch(err){renderClaim("That didn't save. Check your connection and try again.")}
+  btn.disabled=false;
+});
 function start(d){
   SHOWN.forEach(t=>{const li=document.createElement("li"),c=document.createElement("span"),b=document.createElement("b");c.className="chip t-"+t.k;c.textContent=t.name;b.textContent=t.pts;const h=document.createElement("span");h.className="h";h.textContent=t.hint;li.append(iconCanvas(t.k),b,c,h);$("legend").append(li)});
   drawLogo();bg.cv=$("bg");bg.c=bg.cv.getContext("2d");bgSize();addEventListener("resize",bgSize);try{new ResizeObserver(bgSize).observe(document.body)}catch(e){}setInterval(tickBg,220);scene.ctx=$("cv").getContext("2d");setInterval(tickScene,60);
@@ -669,6 +723,8 @@ function start(d){
   const sb=$("sfx-btn"),showSfx=()=>{sb.textContent=sfxOn?"Sound on":"Sound off";sb.setAttribute("aria-pressed",sfxOn)};showSfx();
   sb.addEventListener("click",()=>{sfxOn=!sfxOn;try{localStorage.setItem("tartandive.sfx",sfxOn?"on":"off")}catch(e){}showSfx();sfx("p")});
   setPool(STARTER);render();
+  try{$("claim-name").value=localStorage.getItem("tartandive.name")||""}catch(e){}
+  $("topday").prepend(iconCanvas("top"));loadTop();setInterval(loadTop,120000);
   const go=()=>{if(ready)return;ready=true;render();if(d&&Array.isArray(d.draft)&&d.draft.length)draft=d.draft.map(r=>({...blank(),...r}));if(d&&d.staff){showStaff();$("lounge").hidden=false}};
   const timer=setTimeout(go,2500);
   loadDb().then(()=>{clearTimeout(timer);go()});

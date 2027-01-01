@@ -291,8 +291,8 @@ let ROUND=0;try{ROUND=LIVE?0:(parseInt(localStorage.getItem("tartandive.round"))
 const SECS=25,PER=3,blank=()=>({q:"",s:"",c:"",p:"",a:"",v:"",t:""});
 const now=new Date(),pad=n=>String(n).padStart(2,"0");
 const TODAY=now.getFullYear()+"-"+pad(now.getMonth()+1)+"-"+pad(now.getDate());
-/* Official dives start Jan 5, 2027 with question 1. Before that the game runs as a preview that cycles through the questions. */
-const dayUTC=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate()),SINCE=Math.round((dayUTC-Date.UTC(2027,0,5))/864e5),LIVE=SINCE>=0;
+/* Official dives start Jan 11, 2027 with question 1. Before that the game runs as a preview that cycles through the questions. */
+const dayUTC=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate()),SINCE=Math.round((dayUTC-Date.UTC(2027,0,11))/864e5),LIVE=SINCE>=0;
 const DAYNO=LIVE?SINCE+1:Math.max(1,Math.round((dayUTC-Date.UTC(2026,11,20))/864e5)+1);
 let pool=[],stamp="",qs=[],N=3,play=null,db=null,lockHash=DEFAULT_LOCK,ready=false,staffIn=false,saved=null,draft=[],tick=null,shown=0;
 
@@ -567,7 +567,7 @@ function untilMidnight(){const n=new Date(),m=new Date(n.getFullYear(),n.getMont
 /* Report card: the end screen, shown in place of the question panel */
 function showReport(scroll){
   $("stage").hidden=true;$("report").hidden=false;$("placard").textContent="Graduation";$("count").textContent="Dive complete";$("b-stamp").hidden=true;renderMap();setScore(total());if(scroll)scene.confetti(260);
-  const k=finalRank();$("r-rank").textContent=TIER[k].name;$("r-icon").replaceChildren(iconCanvas(k));$("r-fb").textContent=LIVE?"Next dive opens in "+untilMidnight()+".":"Preview mode: replay and test every question as much as you want. Official dives start Jan 5, one play a day.";$("r-next").hidden=$("r-again").hidden=LIVE;$("r-chip").className="chip t-"+k;$("r-chip").textContent="Final rank";
+  const k=finalRank();$("r-rank").textContent=TIER[k].name;$("r-icon").replaceChildren(iconCanvas(k));$("r-fb").textContent=LIVE?"Next dive opens in "+untilMidnight()+".":"Preview mode: replay and test every question as much as you want. Official dives start Jan 11, one play a day.";$("r-next").hidden=$("r-again").hidden=LIVE;$("r-chip").className="chip t-"+k;$("r-chip").textContent="Final rank";
   $("r-total").textContent=total()+" of "+(N*100)+" points across "+N+" classrooms.";
   const rows=$("r-rows");rows.textContent="";
   play.results.forEach((r,i)=>{
@@ -597,7 +597,7 @@ $("r-copy").addEventListener("click",async()=>{
   try{await navigator.clipboard.writeText(lines.join("\n"));$("r-fb").textContent="Copied. Paste it anywhere."}catch(e){$("r-fb").textContent="Couldn't copy here: "+lines.join("  ")}
 });
 function render(){
-  $("day-label").textContent=LIVE?"Dive "+DAYNO+" · "+now.toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"}):"Preview · round "+(ROUND%rounds()+1)+" of "+rounds()+" · Dive 1 opens Jan 5";
+  $("day-label").textContent=LIVE?"Dive "+DAYNO+" · "+now.toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"}):"Preview · round "+(ROUND%rounds()+1)+" of "+rounds()+" · Dive 1 opens Jan 11";
   shown=total();$("score").textContent=shown;stopTimer();
   if(play.results.length>=N){showReport();return}
   $("stage").hidden=false;$("report").hidden=true;

@@ -39,6 +39,7 @@ canvas.px{image-rendering:pixelated;image-rendering:crisp-edges}
 .t-v{background:var(--navy);color:var(--white)}
 /* plaid built from a mirrored tile that is centered on the label, so the stripes are the same on the left and right */
 .t-t{background:linear-gradient(0deg,rgba(200,16,46,.9) 0 3px,transparent 3px calc(100% - 3px),rgba(200,16,46,.9) calc(100% - 3px)),linear-gradient(90deg,rgba(255,255,255,.45) 0 1px,transparent 1px 15px,rgba(200,16,46,.8) 15px 21px,transparent 21px 35px,rgba(255,255,255,.45) 35px 36px) center/36px 100% repeat-x,#0f2557;color:#fff;text-shadow:0 1px 2px #0f2557,0 0 6px #0f2557}
+.t-e{background:#f5c542;color:#0f2557}
 .t-x{background:var(--mist);color:var(--soft)}
 :root[data-mode="dark"]{--white:#0a1330;--navy:#e6ecff;--blue:#6b97ff;--sky:#1d2f66;--red:#ff4766;--mist:#131f47;--line:#33457d;--soft:#9daad3;--blush:#3b1526;--sky0:#060b20;color-scheme:dark}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -263,8 +264,11 @@ const TIERS=[
  {k:"p",name:"Class Point",pts:30,hint:"solid, past the obvious",sq:"🟦"},
  {k:"a",name:"Straight A's",pts:60,hint:"uncommon but recognizable",sq:"🔷"},
  {k:"v",name:"Valedictorian",pts:85,hint:"obscure, almost nobody says it",sq:"🔵"},
- {k:"t",name:"The Tartan",pts:100,hint:"the single rarest answer",sq:"🟥"}];
+ {k:"t",name:"The Tartan",pts:100,hint:"the single rarest answer",sq:"🟥"},
+ /* hidden ranking: never shown in the rankings, the banner or the answer list unless the player finds it */
+ {k:"e",name:"Elite Ball",pts:150,hint:"hidden. Players never see these unless they type one",sq:"🟡",hidden:true}];
 const TIER=Object.fromEntries(TIERS.map(t=>[t.k,t]));
+const SHOWN=TIERS.filter(t=>!t.hidden);
 const STARTER=[
  {q:"Name an elective in the middle school.",s:"Film, World Religion / World Religions, Choir, Band, Orchestra",c:"Model UN / MUN / Model United Nations",p:"Theatre / Theater, Coding, Robotics, Studio Art",a:"Theater Tech / Theatre Tech / Tech Theater / Tech Theatre",v:"Creative Writing, Arts Across Europe, Yearbook",t:"Exploring AI / AI / Artificial Intelligence"},
  {q:"Name a sport the school offers.",s:"Football, Basketball, Soccer",c:"Surfing / Surf",p:"Baseball, Volleyball, Lacrosse / Lax, Tennis, Track & Field / Track and Field / Track, Flag Football / Girls Flag Football",a:"Golf, Cross Country / XC, Swimming & Diving / Swimming and Diving / Swimming / Swim / Diving",v:"Cheerleading / Cheer, Equestrian / Horseback Riding / Horse Riding / Riding",t:"Beach Volleyball / Girls Beach Volleyball"},
@@ -285,7 +289,7 @@ const STARTER=[
  {q:"Name a language class at school.",s:"Spanish I / Spanish 1 / Spanish / Espanol, Spanish II / Spanish 2, Chinese I / Chinese 1 / Chinese / Mandarin, Latin I / Latin 1 / Latin",c:"AP Spanish Language and Culture / AP Spanish / AP Spanish Language",p:"Spanish III / Spanish 3, Spanish IV / Spanish 4, Chinese II / Chinese 2, Latin II / Latin 2",a:"Spanish III Honors / Spanish 3 Honors / Honors Spanish 3 / Honors Spanish III / Spanish III H / Spanish 3 H, Spanish IV Honors / Spanish 4 Honors / Honors Spanish 4 / Honors Spanish IV / Spanish IV H / Spanish 4 H, Chinese III / Chinese 3, Chinese IV / Chinese 4, Latin III / Latin 3, AP Chinese Language and Culture / AP Chinese, AP Latin",v:"Chinese III Honors / Chinese 3 Honors / Honors Chinese 3 / Honors Chinese III / Chinese III H / Chinese 3 H, Chinese IV Honors / Chinese 4 Honors / Honors Chinese 4 / Honors Chinese IV / Chinese IV H / Chinese 4 H, Latin III Honors / Latin 3 Honors / Honors Latin 3 / Honors Latin III / Latin III H / Latin 3 H, Advanced Latin Literature / Advanced Latin / Latin Literature, Advanced Study: Spanish Culture and Conversation / Spanish Culture and Conversation / Post AP Spanish / Post-AP Spanish / Advanced Spanish",t:"Advanced Chinese Studies A / Advanced Chinese Studies / Advanced Chinese / Post AP Chinese / Post-AP Chinese"},
  {q:"Name a reason for a drill.",s:"Fire / Fire Drill / Fires, Earthquake / Earthquake Drill / Earthquakes / Quake, Lockdown / Lock Down / Lockdown Drill",c:"The Alarm Went Off by Accident / False Alarm / Accident / By Accident / Accidental Alarm / Alarm Went Off / Someone Pulled the Alarm / Pulled the Alarm / Alarm",p:"Evacuation / Evacuate / Evacuation Drill, Intruder on Campus / Intruder / Intruder Drill / Active Shooter / Shooter / Armed Intruder / Stranger on Campus, Shelter in Place / Shelter / Shelter in Place Drill, The Great ShakeOut / Great ShakeOut / ShakeOut / Shake Out / Great Shake Out / Great California ShakeOut",a:"Gas Leak / Gas / Gas Leak Drill, Wildfire or Smoke / Wildfire / Wild Fire / Wildfire Drill / Smoke / Brush Fire / Air Quality / Bad Air Quality, Power Outage / Power Out / Blackout / No Power / Power",v:"Bomb Threat / Bomb / Bomb Threat Drill, Chemical Spill / Chemical / Chemicals / Chemical Leak / Hazmat / Spill, Wild Animal on Campus / Wild Animal / Animal on Campus / Animal / Coyote / Mountain Lion",t:"Bus Evacuation / Bus / Bus Evacuation Drill / Bus Evac"}];
 let ROUND=0;try{ROUND=LIVE?0:(parseInt(localStorage.getItem("tartandive.round"))||0)}catch(e){}
-const SECS=25,PER=3,blank=()=>({q:"",s:"",c:"",p:"",a:"",v:"",t:""});
+const SECS=25,PER=3,blank=()=>({q:"",s:"",c:"",p:"",a:"",v:"",t:"",e:""});
 const now=new Date(),pad=n=>String(n).padStart(2,"0");
 const TODAY=now.getFullYear()+"-"+pad(now.getMonth()+1)+"-"+pad(now.getDate());
 /* Official dives start Jan 11, 2027 with question 1. Before that the game runs as a preview that cycles through the questions. */
@@ -302,7 +306,7 @@ function clean(list){
   const out=[],errs=[];
   (Array.isArray(list)?list:[]).slice(0,200).forEach((r,i)=>{
     if(!r||typeof r!=="object")return;
-    const c={};for(const k of ["q","s","c","p","a","v","t"])c[k]=typeof r[k]==="string"?r[k].trim().slice(0,k==="q"?200:4000):"";
+    const c={};for(const k of ["q","s","c","p","a","v","t","e"])c[k]=typeof r[k]==="string"?r[k].trim().slice(0,k==="q"?200:4000):"";
     const any=TIERS.some(t=>c[t.k]);
     if(!c.q&&!any)return;
     if(!c.q)errs.push("Question "+(i+1)+" has answers but no question.");
@@ -313,11 +317,11 @@ function clean(list){
   return {out,errs};
 }
 /* Estimated rarity. These are not real player counts: each answer gets a share based on its ranking, with a little variation, and the shares in a question add up to 100%. */
-const SHARE={s:10,c:6,p:4,a:2,v:1,t:.3};
+const SHARE={s:10,c:6,p:4,a:2,v:1,t:.3,e:.1};
 const pctText=p=>p<1?"under 1%":Math.round(p)+"%";
 const aboutPct=p=>p<1?"Under 1%":"About "+Math.round(p)+"%";
 function toPool(list){return list.map(r=>{
-  const ans=TIERS.flatMap(t=>r[t.k].split(",").map(x=>x.split("/").map(y=>y.trim()).filter(Boolean)).filter(n=>n.length).map(names=>({names,tier:t.k,w:SHARE[t.k]*(.8+(hash(r.q+names[0])%401)/1000)})));
+  const ans=TIERS.flatMap(t=>(r[t.k]||"").split(",").map(x=>x.split("/").map(y=>y.trim()).filter(Boolean)).filter(n=>n.length).map(names=>({names,tier:t.k,w:SHARE[t.k]*(.8+(hash(r.q+names[0])%401)/1000)})));
   const sum=ans.reduce((a,x)=>a+x.w,0)||1;ans.forEach(x=>x.pct=x.w/sum*100);return {q:r.q,ans}})}
 /* Three questions a day, taken in order through the list so no question repeats until every one has been used. */
 function pick(){
@@ -334,8 +338,8 @@ const total=()=>play.results.reduce((a,r)=>a+r.pts,0);
 function finalRank(){const r=total()/(N*100);return r>450/700?"t":r>350/700?"v":r>250/700?"a":r>150/700?"p":"s"}
 
 /* Pixel art: every sprite is a small grid of palette letters. */
-const LIGHT={N:"#0f2557",B:"#1f55c4",C:"#2f66d8",S:"#dbe6fb",K:"#a9c8f7",R:"#c8102e",D:"#8d0b20",W:"#ffffff",M:"#f3f6fc",L:"#c9d3e6",F:"#dbe6fb",G:"#ffffff",P:"#0f2557",E:"#ffffff"};
-const DARK={N:"#050b1f",B:"#1a47a8",C:"#2456c2",S:"#1a2b5e",K:"#070d28",R:"#b00e29",D:"#7a0a1c",W:"#ffffff",M:"#111c40",L:"#33457d",F:"#16244f",G:"#1f3168",P:"#e6ecff",E:"#050b1f"};
+const LIGHT={N:"#0f2557",B:"#1f55c4",C:"#2f66d8",S:"#dbe6fb",K:"#a9c8f7",R:"#c8102e",D:"#8d0b20",W:"#ffffff",Y:"#f5c542",M:"#f3f6fc",L:"#c9d3e6",F:"#dbe6fb",G:"#ffffff",P:"#0f2557",E:"#ffffff"};
+const DARK={N:"#050b1f",B:"#1a47a8",C:"#2456c2",S:"#1a2b5e",K:"#070d28",R:"#b00e29",D:"#7a0a1c",W:"#ffffff",Y:"#f5c542",M:"#111c40",L:"#33457d",F:"#16244f",G:"#1f3168",P:"#e6ecff",E:"#050b1f"};
 const PAL={...DARK};
 function setMode(m){document.documentElement.dataset.mode=m;Object.assign(PAL,m==="dark"?DARK:LIGHT);$("mode-btn").textContent=m==="dark"?"Light":"Dark";try{localStorage.setItem("tartandive.mode",m)}catch(e){}drawScene();drawBg()}
 const ICON={
@@ -344,7 +348,8 @@ const ICON={
  p:["........",".......B","......BB",".....BB.","B...BB..","BB.BB...",".BBB....","..B....."],
  a:["NNNNNNN.","NWWWWWN.","NWWRWWN.","NWRWRWN.","NWRRRWN.","NWRWRWN.","NWWWWWN.","NNNNNNN."],
  v:["........","...NN...",".NNNNNN.","NNNNNNNN",".NNNNNNR","..NNNN.R","..NNNN.R","........"],
- t:["NNNNNNNN","NBRBBRBN","NRRRRRRN","NBRBBRBN","NBRBBRBN",".NRRRRN.","..NRBN..","...NN..."]};
+ t:["NNNNNNNN","NBRBBRBN","NRRRRRRN","NBRBBRBN","NBRBBRBN",".NRRRRN.","..NRBN..","...NN..."],
+ e:["..NNNN..",".NYYYYN.","NYWWYYYN","NYWYYYYN","NYYYYYYN","NYYYYYYN",".NYYYYN.","..NNNN.."]};
 const DOG=["...........P..P.","...........PPPP.","P.........PPEPPP","P.........PPPPPP","PP........PPPPP.",".PPPPPPPPRRRPP..",".PPPPPPPPRWRP...",".PPPPPPPPPPPP...",".PPPPPPPPPPPP..."];
 const LEGS=[[".PP.PP..PP.PP...",".PP.PP..PP.PP..."],["..PP.PP.PP..PP..","..P...P..P...P.."]];
 const DIG={0:"111101101101111",1:"010110010010111",2:"111001111100111",3:"111001111001111",4:"101101111001001",5:"111100111001111",6:"111100111101111",7:"111001001001001",8:"111101111101111",9:"111101111001111","+":"000010111010000"};
@@ -393,7 +398,7 @@ function drawScene(){
   const ex=scene.end()-cam;if(ex<W+40){c.fillStyle=PAL.R;c.fillRect(ex-30,8,230,76);c.fillStyle=PAL.D;for(let k=0;k<39;k++)c.fillRect(ex-30+k*6,8,1,76);
     c.fillStyle=PAL.N;c.fillRect(ex-30,79,230,5);
     /* a banner with every ranking, and balloons */
-    c.fillStyle=PAL.N;c.fillRect(ex+24,16,76,16);c.fillStyle=PAL.W;c.fillRect(ex+26,18,72,12);TIERS.forEach((t,i)=>blit(c,ICON[t.k],ex+29+i*12,20));
+    c.fillStyle=PAL.N;c.fillRect(ex+24,16,76,16);c.fillStyle=PAL.W;c.fillRect(ex+26,18,72,12);SHOWN.forEach((t,i)=>blit(c,ICON[t.k],ex+29+i*12,20));
     [[ex+44,44,"W"],[ex+62,38,"C"],[ex+82,46,"S"],[ex+118,30,"W"],[ex+136,40,"C"]].forEach(([bx,by,col],i)=>{const bob=still()?0:Math.round(Math.sin((scene.t+i*9)/7)*1.5),y=by+bob;
       c.fillStyle=PAL.L;c.fillRect(bx+4,y+9,1,79-y-9);c.fillStyle=PAL[col];[5,7,9,9,9,9,7,5,3].forEach((w,r)=>c.fillRect(bx+(9-w)/2,y+r,w,1));c.fillStyle="rgba(255,255,255,.6)";c.fillRect(bx+2,y+2,1,2)})}
   /* floor */
@@ -454,6 +459,7 @@ const SFX={
   a:()=>[523,659,784].forEach((f,i)=>tone(f,i*.09,.15)),
   v:()=>{[523,659,784,1047].forEach((f,i)=>tone(f,i*.08,.17));tone(262,.32,.34,"triangle",.11)},
   t:()=>{[523,659,784,1047,1319].forEach((f,i)=>tone(f,i*.08,.14));[1047,1319,1568].forEach(f=>tone(f,.44,.7,"square",.045));tone(523,.44,.7,"triangle",.12)},
+  e:()=>{[392,523,659,784,1047,1319,1568,2093].forEach((f,i)=>tone(f,i*.06,.12));[1047,1319,1568,2093].forEach(f=>tone(f,.5,.9,"square",.04));tone(262,.5,.9,"triangle",.13);tone(2093,.62,.5,"sine",.06,4186)},
   no:()=>tone(130,0,.15,"sawtooth",.06),
   x:()=>[330,262,196].forEach((f,i)=>tone(f,i*.17,.22,"triangle",.12)),
   go:()=>{tone(392,0,.07);tone(523,.07,.1)},
@@ -517,14 +523,14 @@ function between(){
 }
 function finish(a,typed){
   if(!play.started)return;
-  stopTimer();const q=qs[play.results.length],top=[...TIERS].reverse().find(t=>q.ans.some(x=>x.tier===t.k));
+  stopTimer();const q=qs[play.results.length],top=[...SHOWN].reverse().find(t=>q.ans.some(x=>x.tier===t.k));
   const r={q:q.q,typed:String(typed||"").slice(0,80),shown:a?a.names[0]:"",tier:a?a.tier:"",pts:a?TIER[a.tier].pts:0,pct:a?a.pct:null,
     best:top?q.ans.filter(x=>x.tier===top.k).map(x=>x.names[0]).slice(0,3).join(", "):"",bestTier:top?top.k:""};
   play.results.push(r);play.started=null;savePlay();
-  showStamp(r);setScore(total());renderMap();scene.pop(r.tier,r.pts);if(r.tier==="t")scene.confetti();sfx(r.tier||"x");
+  showStamp(r);setScore(total());renderMap();scene.pop(r.tier,r.pts);if(r.tier==="t"||r.tier==="e")scene.confetti();sfx(r.tier||"x");
   $("p-answer").disabled=true;$("p-submit").hidden=true;$("p-go").hidden=false;$("p-go").disabled=false;
   $("p-go").textContent=play.results.length>=N?"See report card":"Next room";
-  if(a)fb((a.names.some(x=>norm(x)===norm(typed))?a.names[0]+" is on the list. ":"Counted as "+a.names[0]+". ")+TIER[a.tier].name+". "+aboutPct(a.pct)+" of people would say this (estimate).","good");else fb("The bell rang. Tardy, no points for this room.","bad");
+  if(a)fb((a.tier==="e"?"Secret answer found: "+a.names[0]+". ":a.names.some(x=>norm(x)===norm(typed))?a.names[0]+" is on the list. ":"Counted as "+a.names[0]+". ")+TIER[a.tier].name+". "+aboutPct(a.pct)+" of people would say this (estimate).","good");else fb("The bell rang. Tardy, no points for this room.","bad");
   $("p-go").focus({preventScroll:true});
 }
 /* Autocorrect: exact match first, then an answer inside what was typed (or most of an answer typed), then small typos. */
@@ -573,12 +579,12 @@ function showReport(scroll){
     const ans=document.createElement("div");ans.className="ans";const c=document.createElement("span");c.className="chip t-"+(r.tier||"x");c.textContent=r.tier?TIER[r.tier].name:"Tardy";
     ans.append(r.shown||r.typed||"No answer",c);
     const pts=document.createElement("div");pts.className="pts";pts.textContent=r.pts;
-    const sm=document.createElement("small");sm.textContent=(r.pct!=null?"Estimated rarity: "+aboutPct(r.pct).toLowerCase()+" would say this. ":"")+r.q+(r.tier&&r.tier===r.bestTier?" You found the best answer!":r.best?" Best on the list ("+TIER[r.bestTier].name+"): "+r.best+".":"");
+    const sm=document.createElement("small");sm.textContent=(r.pct!=null?"Estimated rarity: "+aboutPct(r.pct).toLowerCase()+" would say this. ":"")+r.q+(r.tier==="e"?" You found a hidden answer!":r.tier&&r.tier===r.bestTier?" You found the best answer!":r.best?" Best on the list ("+TIER[r.bestTier].name+"): "+r.best+".":"");
     d.append(no,ans,pts,sm);
     /* every answer that was on the list, grouped by ranking */
     const src=pool.find(x=>x.q===r.q);
-    if(src){const det=document.createElement("details");det.className="all";const su=document.createElement("summary");su.textContent="See every answer ("+src.ans.length+")";det.append(su);const tlist=document.createElement("div");tlist.className="tlist";det.append(tlist);
-      TIERS.forEach(t=>{const list=src.ans.filter(a=>a.tier===t.k);if(!list.length)return;
+    if(src){const det=document.createElement("details");det.className="all";const su=document.createElement("summary");const seen=a=>!TIER[a.tier].hidden||(r.tier===a.tier&&a.names[0]===r.shown);su.textContent="See every answer ("+src.ans.filter(seen).length+")";det.append(su);const tlist=document.createElement("div");tlist.className="tlist";det.append(tlist);
+      TIERS.forEach(t=>{const list=src.ans.filter(a=>a.tier===t.k&&seen(a));if(!list.length)return;
         const tc=document.createElement("div");tc.className="tc";const chip=document.createElement("span");chip.className="chip t-"+t.k;chip.textContent=t.name+" · "+t.pts;
         const names=document.createElement("div");names.className="tn";list.forEach((a,j)=>{const sp=document.createElement("span");sp.textContent=a.names[0];if(r.tier===t.k&&a.names[0]===r.shown){sp.className="me";sp.textContent+=" (yours)"}names.append(sp,j<list.length-1?", ":"")});
         tc.append(chip);tlist.append(tc,names)});
@@ -615,7 +621,7 @@ function renderCards(){
     TIERS.forEach(t=>{
       const row=document.createElement("div");row.className="tr";
       const lab=document.createElement("label");lab.htmlFor="q"+i+"-"+t.k;const chip=document.createElement("span");chip.className="chip t-"+t.k;chip.textContent=t.name+" · "+t.pts;lab.append(chip,t.hint);
-      const inp=document.createElement("input");inp.id="q"+i+"-"+t.k;inp.maxLength=4000;inp.placeholder=t.k==="t"?"One answer":"Answer, answer, answer";inp.value=r[t.k];inp.addEventListener("input",()=>r[t.k]=inp.value);
+      const inp=document.createElement("input");inp.id="q"+i+"-"+t.k;inp.maxLength=4000;inp.placeholder=t.k==="t"?"One answer":t.k==="e"?"Secret answer (optional)":"Answer, answer, answer";inp.value=r[t.k];inp.addEventListener("input",()=>r[t.k]=inp.value);
       row.append(lab,inp);card.append(row)});
     box.append(card)});
 }
@@ -656,7 +662,7 @@ async function loadDb(){
   }catch(e){}
 }
 function start(d){
-  TIERS.forEach(t=>{const li=document.createElement("li"),c=document.createElement("span"),b=document.createElement("b");c.className="chip t-"+t.k;c.textContent=t.name;b.textContent=t.pts;const h=document.createElement("span");h.className="h";h.textContent=t.hint;li.append(iconCanvas(t.k),b,c,h);$("legend").append(li)});
+  SHOWN.forEach(t=>{const li=document.createElement("li"),c=document.createElement("span"),b=document.createElement("b");c.className="chip t-"+t.k;c.textContent=t.name;b.textContent=t.pts;const h=document.createElement("span");h.className="h";h.textContent=t.hint;li.append(iconCanvas(t.k),b,c,h);$("legend").append(li)});
   drawLogo();bg.cv=$("bg");bg.c=bg.cv.getContext("2d");bgSize();addEventListener("resize",bgSize);try{new ResizeObserver(bgSize).observe(document.body)}catch(e){}setInterval(tickBg,220);scene.ctx=$("cv").getContext("2d");setInterval(tickScene,60);
   setMode(document.documentElement.dataset.mode==="light"?"light":"dark");$("mode-btn").addEventListener("click",()=>setMode(document.documentElement.dataset.mode==="dark"?"light":"dark"));
   const sb=$("sfx-btn"),showSfx=()=>{sb.textContent=sfxOn?"Sound on":"Sound off";sb.setAttribute("aria-pressed",sfxOn)};showSfx();

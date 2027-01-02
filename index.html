@@ -679,6 +679,7 @@ async function loadDb(){
   }catch(e){}
 }
 /* Top score of the day. Everyone shares it through one small Supabase table: one row per day, and a new score only replaces it if it is higher.
+   The database scores a claim itself from answers.json, which is built from the questions in this file (tools/gen-answers.js) and published next to it.
    The key here is the publishable one, which is meant to be public. If the table can't be reached, the whole feature stays hidden. */
 const TOP_URL="https://mdcvwaprdirvffivflwi.supabase.co/rest/v1/",TOP_KEY="sb_publishable_Mg2Ulo2t-VLIErqDMTvRCQ_8bn75CMZ";
 let topRow=null,topOk=false;
@@ -710,8 +711,9 @@ $("claim-form").addEventListener("submit",async e=>{
   if(!name)return renderClaim("Type a name first. Letters and numbers only.");
   if(rude(name))return renderClaim("Pick a different name.");
   btn.disabled=true;
-  try{const r=okRow(await topApi("rpc/tartan_submit",{p_name:name,p_score:total()}));if(!r)throw new Error("empty");topRow=r;
-    if(r.name===name&&r.score===total()){play.claimed=name;savePlay();sfx("e");scene.confetti();try{localStorage.setItem("tartandive.name",name)}catch(e){}}
+  /* Send what was answered, not a number: the database looks each answer up and adds the points itself. */
+  try{const raw=await topApi("rpc/tartan_claim",{p_name:name,p_answers:play.results.map(r=>({q:r.q,a:r.shown||""}))}),r=okRow(raw);if(!r)throw new Error("empty");topRow=r;
+    if(r.name===name&&r.score===raw.yours){play.claimed=name;savePlay();sfx("e");scene.confetti();try{localStorage.setItem("tartandive.name",name)}catch(e){}}
     renderTop()}
   catch(err){renderClaim("That didn't save. Check your connection and try again.")}
   btn.disabled=false;

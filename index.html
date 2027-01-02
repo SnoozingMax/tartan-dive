@@ -39,7 +39,21 @@ canvas.px{image-rendering:pixelated;image-rendering:crisp-edges}
 .t-v{background:var(--navy);color:var(--white)}
 /* plaid built from a mirrored tile that is centered on the label, so the stripes are the same on the left and right */
 .t-t{background:linear-gradient(0deg,rgba(200,16,46,.9) 0 3px,transparent 3px calc(100% - 3px),rgba(200,16,46,.9) calc(100% - 3px)),linear-gradient(90deg,rgba(255,255,255,.45) 0 1px,transparent 1px 15px,rgba(200,16,46,.8) 15px 21px,transparent 21px 35px,rgba(255,255,255,.45) 35px 36px) center/36px 100% repeat-x,#0f2557;color:#fff;text-shadow:0 1px 2px #0f2557,0 0 6px #0f2557}
-.t-e{background:#f5c542;color:#0f2557}
+/* Elite Ball, the hidden ranking: a gold bar with a light sweeping across it, and on the big stamp a pulsing glow and twinkling sparkles */
+.t-e{color:#3a2500;text-shadow:0 1px 0 #fff3b0;border-color:#7a4b00;
+  background:linear-gradient(105deg,transparent 0 40%,rgba(255,255,255,.95) 45% 52%,transparent 57%) 100% 0/300% 100% no-repeat,linear-gradient(180deg,#fff3b0 0 16%,#ffd84a 16% 56%,#f0a800 56% 84%,#b87400 84%);
+  animation:shine 2.4s steps(18) infinite}
+.chip.t-e{box-shadow:0 0 0 2px #7a4b00,0 0 0 4px #ffd84a}
+.rm.t-e,.rm.t-e.now{color:#3a2500;border-color:#7a4b00;box-shadow:0 0 0 3px #ffd84a}
+.stamp.t-e{border-color:#7a4b00;box-shadow:0 0 0 4px #ffd84a,0 0 0 7px #7a4b00,0 0 26px 8px rgba(255,216,74,.75);animation:stamp .38s cubic-bezier(.2,1.6,.4,1),shine 2.4s steps(18) .4s infinite,glow 1s steps(4) .4s infinite alternate}
+.stamp.t-e small{font-weight:700;color:#3a2500}
+.stamp.t-e::before,.stamp.t-e::after{content:"";position:absolute;width:4px;height:4px;background:#fff;pointer-events:none;box-shadow:0 -4px #fff,0 4px #fff,-4px 0 #fff,4px 0 #fff,0 -8px #ffd84a,0 8px #ffd84a,-8px 0 #ffd84a,8px 0 #ffd84a;animation:twinkle .9s steps(1) infinite}
+.stamp.t-e::before{left:-18px;top:-16px}
+.stamp.t-e::after{right:-18px;bottom:-16px;animation-delay:.45s}
+@keyframes shine{0%{background-position:100% 0,0 0}55%,100%{background-position:0% 0,0 0}}
+@keyframes glow{from{box-shadow:0 0 0 4px #ffd84a,0 0 0 7px #7a4b00,0 0 14px 2px rgba(255,216,74,.5)}to{box-shadow:0 0 0 4px #fff3b0,0 0 0 7px #7a4b00,0 0 34px 12px rgba(255,216,74,.9)}}
+@keyframes twinkle{0%{opacity:1;transform:scale(1)}50%{opacity:.25;transform:scale(.5)}}
+@media (prefers-reduced-motion:reduce){.t-e,.stamp.t-e,.stamp.t-e::before,.stamp.t-e::after{animation:none}}
 .t-x{background:var(--mist);color:var(--soft)}
 :root[data-mode="dark"]{--white:#0a1330;--navy:#e6ecff;--blue:#6b97ff;--sky:#1d2f66;--red:#ff4766;--mist:#131f47;--line:#33457d;--soft:#9daad3;--blush:#3b1526;--sky0:#060b20;color-scheme:dark}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -414,8 +428,9 @@ function drawScene(){
     c.fillStyle=PAL.N;c.fillRect(ex-30,79,230,5);
     /* a banner with every ranking, and balloons */
     c.fillStyle=PAL.N;c.fillRect(ex+24,16,76,16);c.fillStyle=PAL.W;c.fillRect(ex+26,18,72,12);SHOWN.forEach((t,i)=>blit(c,ICON[t.k],ex+29+i*12,20));
-    [[ex+44,44,"W"],[ex+62,38,"C"],[ex+82,46,"S"],[ex+118,30,"W"],[ex+136,40,"C"]].forEach(([bx,by,col],i)=>{const bob=still()?0:Math.round(Math.sin((scene.t+i*9)/7)*1.5),y=by+bob;
-      c.fillStyle=PAL.L;c.fillRect(bx+4,y+9,1,79-y-9);c.fillStyle=PAL[col];[5,7,9,9,9,9,7,5,3].forEach((w,r)=>c.fillRect(bx+(9-w)/2,y+r,w,1));c.fillStyle="rgba(255,255,255,.6)";c.fillRect(bx+2,y+2,1,2)})}
+    scene.ex=ex;
+    BALL.forEach(b=>{const bx=ex+Math.round(b.x),y=Math.round(b.y);
+      c.fillStyle=PAL.L;pxLine(c,ex+b.bx+4,79,bx+4,y+9);c.fillStyle=PAL[b.col];[5,7,9,9,9,9,7,5,3].forEach((w,r)=>c.fillRect(bx+(9-w)/2,y+r,w,1));c.fillStyle="rgba(255,255,255,.6)";c.fillRect(bx+2,y+2,1,2)})}else scene.ex=null;
   /* floor */
   c.fillStyle=PAL.N;c.fillRect(0,84,W,1);
   each(16,(sx,wx)=>{for(let r=0;r<2;r++){c.fillStyle=((wx/16+r)%2+2)%2?PAL.F:PAL.G;c.fillRect(sx,85+r*14,16,14)}});
@@ -423,11 +438,68 @@ function drawScene(){
   const moving=Math.abs(scene.to-scene.x)>.5,dx=Math.round(scene.x)-cam-8,dy=73-(scene.hop>3?6-scene.hop+3:scene.hop>0?scene.hop:0);
   c.fillStyle="rgba(15,37,87,.18)";c.fillRect(dx+1,84,13,2);
   blit(c,DOG,dx,dy);blit(c,LEGS[moving?(scene.t>>1)%2:0],dx,dy+9);
-  if(grad){c.fillStyle="#0f2557";c.fillRect(dx+8,dy-3,9,2);c.fillRect(dx+10,dy-1,5,1);c.fillStyle="#fff";c.fillRect(dx+8,dy-1,1,3);c.fillRect(dx+8,dy-4,9,1)}
+  scene.head={x:dx+8,y:dy-4};
+  const drawCap=(x,y)=>{c.fillStyle="#0f2557";c.fillRect(x,y+1,9,2);c.fillRect(x+2,y+3,5,1);c.fillStyle="#fff";c.fillRect(x,y+3,1,3);c.fillRect(x,y,9,1)};
+  if(grad&&cap.mode==="on")drawCap(dx+8,dy-4);
   if(!moving&&(scene.t>>3)%2){c.clearRect(dx,dy+2,1,1);c.fillStyle=PAL.M;c.fillRect(dx,dy+2,1,1);c.fillStyle=PAL.P;c.fillRect(dx+1,dy+2,1,1)}
   scene.pops.forEach(p=>{const py=58-p.age;c.fillStyle=PAL.N;c.fillRect(dx-1,py-1,10,10);c.fillStyle=PAL.W;c.fillRect(dx,py,8,8);blit(c,ICON[p.k],dx,py);num(c,"+"+p.pts,dx+11,py+2,PAL.N)});
   scene.bits.forEach(b=>{c.fillStyle=PAL[b.c];c.fillRect(b.x|0,b.y|0,2,2)});
+  if(grad&&cap.mode!=="on")drawCap(Math.round(cap.x),Math.round(cap.y));
   c.setTransform(1,0,0,1,0,0);
+}
+/* Graduation toys. Each balloon is tied to the stage by a string: drag one and let go and it swings back up. The Scottie's cap can be dragged off and thrown, or tapped to toss it in the air; it always ends up back on his head. */
+const BALL=[[44,44,"W"],[62,38,"C"],[82,46,"S"],[118,30,"W"],[136,40,"C"]].map(([bx,by,col])=>({bx,by,col,x:bx,y:by,vx:0,vy:0,held:false}));
+const cap={mode:"on",x:0,y:0,vx:0,vy:0,age:0,rest:0};
+let grab=null;
+function pxLine(c,x0,y0,x1,y1){x0=Math.round(x0);y0=Math.round(y0);x1=Math.round(x1);y1=Math.round(y1);const n=Math.max(Math.abs(x1-x0),Math.abs(y1-y0))||1;for(let i=0;i<=n;i++)c.fillRect(Math.round(x0+(x1-x0)*i/n),Math.round(y0+(y1-y0)*i/n),1,1)}
+const isGrad=()=>!!play&&play.results.length>=N;
+function capHome(){cap.mode="on";cap.age=cap.rest=0;cap.vx=cap.vy=0;scene.hop=4}
+function toys(){
+  BALL.forEach((b,i)=>{if(b.held)return;const ax=b.bx+4,ay=79,L=ay-(b.by+9);
+    b.vy-=.6;b.vx+=Math.sin((scene.t+i*9)/7)*.04;b.vx*=.96;b.vy*=.96;
+    let px=b.x+4+b.vx,py=b.y+9+b.vy;const ox=px-ax,oy=py-ay,d=Math.hypot(ox,oy)||1;
+    if(d>L){const ux=ox/d,uy=oy/d,vr=b.vx*ux+b.vy*uy;px=ax+ux*L;py=ay+uy*L;if(vr>0){b.vx-=vr*ux;b.vy-=vr*uy}}
+    if(py>78){py=78;if(b.vy>0)b.vy=0}
+    b.x=px-4;b.y=py-9});
+  const h=scene.head;if(!h||!isGrad()){if(cap.mode!=="on"&&cap.mode!=="held")cap.mode="on";return}
+  if(cap.mode==="fly"){cap.age++;cap.vy+=.7;cap.x+=cap.vx;const y0=cap.y;cap.y+=cap.vy;
+    if(cap.x<0){cap.x=0;cap.vx=-cap.vx*.6}if(cap.x>247){cap.x=247;cap.vx=-cap.vx*.6}
+    if(cap.vy>0&&y0<=h.y&&cap.y>=h.y&&Math.abs(cap.x-h.x)<=5){capHome();sfx("p");return}
+    if(cap.y>=80){cap.y=80;if(cap.vy>2.2){cap.vy=-cap.vy*.45;cap.vx*=.7}else{cap.vy=0;cap.vx*=.6;cap.rest++}}
+    if(cap.rest>10||cap.age>110)cap.mode="back"}
+  else if(cap.mode==="back"){cap.x+=(h.x-cap.x)*.4;cap.y+=(h.y-cap.y)*.4;if(Math.abs(cap.x-h.x)<1&&Math.abs(cap.y-h.y)<1)capHome()}
+}
+/* Pointer position in scene pixels (the scene is 256 wide, and drawn 20 rows below the top of the canvas). */
+function cvPoint(e){const r=$("cv").getBoundingClientRect(),t=(e.touches&&e.touches[0])||(e.changedTouches&&e.changedTouches[0])||e;return{x:(t.clientX-r.left)/r.width*256,y:(t.clientY-r.top)/r.height*132-20}}
+function toyAt(p){
+  if(!isGrad()||still()||scene.ex==null)return null;let best=null,bd=11;
+  const h=cap.mode==="on"?scene.head:cap;if(h&&cap.mode!=="back"){const d=Math.hypot(p.x-(h.x+4.5),p.y-(h.y+2));if(d<bd){bd=d;best={kind:"cap"}}}
+  BALL.forEach(b=>{const d=Math.hypot(p.x-(scene.ex+b.x+4.5),p.y-(b.y+4.5));if(d<bd){bd=d;best={kind:"bal",b}}});
+  return best;
+}
+function toyDown(e){
+  const p=cvPoint(e),g=toyAt(p);if(!g)return false;const now=performance.now();
+  grab={...g,sx:p.x,sy:p.y,t0:now,moved:0,trail:[{t:now,x:p.x,y:p.y}]};
+  if(g.kind==="bal"){g.b.held=true;g.b.vx=g.b.vy=0}
+  else{if(cap.mode==="on"){cap.x=scene.head.x;cap.y=scene.head.y}cap.mode="held";cap.vx=cap.vy=0}
+  return true;
+}
+function toyMove(e){
+  if(!grab)return;const p=cvPoint(e);grab.moved=Math.max(grab.moved,Math.hypot(p.x-grab.sx,p.y-grab.sy));
+  grab.trail.push({t:performance.now(),x:p.x,y:p.y});if(grab.trail.length>8)grab.trail.shift();
+  if(grab.kind==="bal"){const b=grab.b,ax=b.bx+4,ay=79,L=ay-(b.by+9);let px=p.x-scene.ex-.5,py=p.y+4.5;const ox=px-ax,oy=py-ay,d=Math.hypot(ox,oy)||1;
+    if(d>L){px=ax+ox/d*L;py=ay+oy/d*L}if(py>78)py=78;b.x=px-4;b.y=py-9}
+  else if(grab.moved>=3){cap.x=Math.max(0,Math.min(247,p.x-4.5));cap.y=Math.max(-18,Math.min(80,p.y-2))}
+  drawScene();
+}
+function toyUp(){
+  if(!grab)return;const g=grab,now=performance.now();grab=null;
+  const tr=g.trail.filter(q=>now-q.t<130);let vx=0,vy=0;
+  if(tr.length>1){const a=tr[0],z=tr[tr.length-1],k=60/Math.max(30,now-a.t);vx=(z.x-a.x)*k;vy=(z.y-a.y)*k;const sp=Math.hypot(vx,vy);if(sp>9){vx*=9/sp;vy*=9/sp}}
+  if(g.kind==="bal"){g.b.held=false;g.b.vx=vx;g.b.vy=vy;return}
+  const tap=g.moved<3&&now-g.t0<400;cap.mode="fly";cap.age=cap.rest=0;
+  if(tap){cap.vx=(Math.random()-.5)*.3;cap.vy=-7.5}else{cap.vx=vx;cap.vy=vy}
+  sfx("go");
 }
 /* Animated page background: a pixel sky over a school skyline. Night with stars and a moon in dark mode, day with clouds and a sun in light mode. */
 const bg={cv:null,c:null,w:0,h:0,t:0,stars:[],clouds:[],bld:[]};
@@ -487,6 +559,7 @@ function tickScene(){
   if(scene.hop>0)scene.hop--;
   scene.pops.forEach(p=>p.age+=.8);scene.pops=scene.pops.filter(p=>p.age<26);
   scene.bits.forEach(b=>{b.x+=b.vx;b.y+=b.vy});scene.bits=scene.bits.filter(b=>b.y<112);
+  toys();
   drawScene();
 }
 
@@ -721,6 +794,14 @@ $("claim-form").addEventListener("submit",async e=>{
 function start(d){
   SHOWN.forEach(t=>{const li=document.createElement("li"),c=document.createElement("span"),b=document.createElement("b");c.className="chip t-"+t.k;c.textContent=t.name;b.textContent=t.pts;const h=document.createElement("span");h.className="h";h.textContent=t.hint;li.append(iconCanvas(t.k),b,c,h);$("legend").append(li)});
   drawLogo();bg.cv=$("bg");bg.c=bg.cv.getContext("2d");bgSize();addEventListener("resize",bgSize);try{new ResizeObserver(bgSize).observe(document.body)}catch(e){}setInterval(tickBg,220);scene.ctx=$("cv").getContext("2d");setInterval(tickScene,60);
+  /* Only a touch that starts on a balloon or the cap is taken over; any other touch on the scene still scrolls the page. */
+  const cv=$("cv");
+  cv.addEventListener("touchstart",e=>{if(e.touches.length===1&&toyDown(e))e.preventDefault()},{passive:false});
+  cv.addEventListener("touchmove",e=>{if(grab){e.preventDefault();toyMove(e)}},{passive:false});
+  cv.addEventListener("touchend",e=>{if(grab){e.preventDefault();toyUp()}});cv.addEventListener("touchcancel",toyUp);
+  cv.addEventListener("mousedown",e=>{if(e.button===0&&toyDown(e))e.preventDefault()});
+  addEventListener("mousemove",e=>{if(grab)toyMove(e);else if(e.target===cv)cv.style.cursor=toyAt(cvPoint(e))?"grab":""});
+  addEventListener("mouseup",toyUp);
   setMode(document.documentElement.dataset.mode==="light"?"light":"dark");$("mode-btn").addEventListener("click",()=>setMode(document.documentElement.dataset.mode==="dark"?"light":"dark"));
   const sb=$("sfx-btn"),showSfx=()=>{sb.textContent=sfxOn?"Sound on":"Sound off";sb.setAttribute("aria-pressed",sfxOn)};showSfx();
   sb.addEventListener("click",()=>{sfxOn=!sfxOn;try{localStorage.setItem("tartandive.sfx",sfxOn?"on":"off")}catch(e){}showSfx();sfx("p")});
